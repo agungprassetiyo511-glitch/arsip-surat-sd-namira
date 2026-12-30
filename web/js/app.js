@@ -849,18 +849,29 @@
 
       // Isi data siswa / PTK / acara jika terdeteksi di hasil scan
       if (parsed.siswa) {
-        if (parsed.siswa.nama && !$('field-siswa-nama').value) $('field-siswa-nama').value = parsed.siswa.nama;
+        if (parsed.siswa.nama) $('field-siswa-nama').value = parsed.siswa.nama;
+        if (parsed.siswa.jk) $('field-siswa-jk').value = parsed.siswa.jk;
         if (parsed.siswa.nisn) $('field-siswa-nisn').value = parsed.siswa.nisn;
         if (parsed.siswa.nis) $('field-siswa-nis').value = parsed.siswa.nis;
         if (parsed.siswa.ttl) $('field-siswa-ttl').value = parsed.siswa.ttl;
+        if (parsed.siswa.kelas) $('field-siswa-kelas').value = parsed.siswa.kelas;
+        if (parsed.siswa.tahunAjaran) $('field-tahun-ajaran').value = parsed.siswa.tahunAjaran;
         if (parsed.siswa.ortuNama) $('field-ortu-nama').value = parsed.siswa.ortuNama;
-        if (parsed.siswa.sekolahTujuan) $('field-sekolah-tujuan').value = parsed.siswa.sekolahTujuan;
+        if (parsed.siswa.ortuAlamat) $('field-ortu-alamat').value = parsed.siswa.ortuAlamat;
+        if (parsed.siswa.asalSekolah) $('field-asal-sekolah').value = parsed.siswa.asalSekolah;
+        if (parsed.siswa.sekolahTujuan) {
+          $('field-sekolah-tujuan').value = parsed.siswa.sekolahTujuan;
+          if (!$('field-asal-tujuan').value) $('field-asal-tujuan').value = parsed.siswa.sekolahTujuan;
+        }
+        if (parsed.siswa.tanggalPindah) $('field-tanggal-pindah').value = parsed.siswa.tanggalPindah;
         if (parsed.siswa.alasanMutasi) $('field-alasan-mutasi').value = parsed.siswa.alasanMutasi;
       }
       if (parsed.ptk && parsed.kategori === 'surat_keluar' && parsed.jenisSurat === 'Permohonan Tambah Guru / Tendik') {
         if (parsed.ptk.nama && $('field-ptk-nama')) $('field-ptk-nama').value = parsed.ptk.nama;
         if (parsed.ptk.nik && $('field-ptk-nik')) $('field-ptk-nik').value = parsed.ptk.nik;
+        if (parsed.ptk.jk && $('field-ptk-jk')) $('field-ptk-jk').value = parsed.ptk.jk;
         if (parsed.ptk.ttl && $('field-ptk-ttl')) $('field-ptk-ttl').value = parsed.ptk.ttl;
+        if (parsed.ptk.pendidikan && $('field-ptk-pendidikan')) $('field-ptk-pendidikan').value = parsed.ptk.pendidikan;
       }
       if (parsed.acara) {
         if (parsed.acara.hari && $('field-acara-hari')) $('field-acara-hari').value = parsed.acara.hari;
@@ -871,13 +882,25 @@
       const detectedSummary = [
         ArsipSync.CATEGORY_LABELS[parsed.kategori] || parsed.kategori,
         parsed.nomor ? `No: ${parsed.nomor}` : null,
+        parsed.siswa?.nama ? `Siswa: ${parsed.siswa.nama}` : null,
         parsed.tanggal ? `Tgl: ${parsed.tanggal}` : null
       ]
         .filter(Boolean)
         .join(' • ');
 
-      setStatus(`✅ Scan selesai dibaca (${detectedSummary}). Silakan cek isian form di bawah lalu klik Simpan Arsip.`);
-      showToast('Isi surat berhasil dibaca otomatis dari scan!', 'success');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#1e40af';
+        statusEl.style.borderColor = '#bfdbfe';
+        statusEl.innerHTML = `
+          <div>✅ Scan selesai dibaca (${esc(detectedSummary)}). Silakan cek kolom di bawah lalu klik <strong>Simpan Arsip</strong>.</div>
+          <details style="margin-top:6px;font-weight:400;font-size:11.5px;color:#334155;">
+            <summary style="cursor:pointer;font-weight:600;color:#2563eb;">Lihat teks mentah hasil scan</summary>
+            <pre style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:8px;max-height:140px;overflow:auto;margin:6px 0 0;font-family:inherit;">${esc(parsed.rawText || '(kosong)')}</pre>
+          </details>
+        `;
+      }
+      showToast('Isi surat berhasil dibaca & diisikan ke kolom otomatis!', 'success');
     } catch (err) {
       setStatus(`⚠️ File scan sudah terlampir, namun pembacaan teks otomatis gagal: ${err.message}. Silakan isi manual kolom di bawah.`, true);
       showToast('File tetap terlampir; silakan lengkapi data surat secara manual.', 'info');
