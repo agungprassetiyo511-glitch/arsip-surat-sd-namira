@@ -1000,7 +1000,7 @@
       document.head.appendChild(styleEl);
     }
     const pageDim = chosen === 'F4' ? '215mm 330mm' : '210mm 297mm';
-    styleEl.textContent = `@media print { @page { size: ${pageDim}; margin: 14mm 16mm 16mm 18mm; } }`;
+    styleEl.textContent = `@media print { @page { size: ${pageDim}; margin: 10mm 12mm 16mm 12mm; } }`;
   }
 
   function openPrintPreview(letter) {
