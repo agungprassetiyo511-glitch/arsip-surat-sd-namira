@@ -73,7 +73,7 @@
     return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
   }
 
-  function generateAutoLetterNumber(kategori, dateIso) {
+  function generateAutoLetterNumber(kategori, dateIso, jenisSurat = '') {
     const d = dateIso ? new Date(dateIso) : new Date();
     const year = d.getFullYear();
     const roman = ROMAN_MONTHS[d.getMonth()] || 'I';
@@ -96,6 +96,16 @@
     if (kategori === 'surat_masuk') {
       return `SM/${seq}/${kode}/${roman}/${year}`;
     }
+    // Klasifikasi nomor surat keluar sekolah (standar Kemendikbud)
+    if (jenisSurat === 'Undangan') {
+      return `005/${seq}/${kode}/${roman}/${year}`;
+    }
+    if (jenisSurat === 'Surat Tugas') {
+      return `094/${seq}/${kode}/${roman}/${year}`;
+    }
+    if (jenisSurat === 'Surat Keputusan (SK)') {
+      return `421.2/${seq}/SK-${kode}/${roman}/${year}`;
+    }
     return `421.2/${seq}/${kode}/${roman}/${year}`;
   }
 
@@ -112,6 +122,7 @@
   }
 
   async function silentCloudSync() {
+    if (localStorage.getItem('sd_namira_auto_sync') === 'off') return;
     if (!navigator.onLine || !state.settings?.apiUrl) return;
     try {
       const res = await ArsipSync.syncWithServer();
@@ -144,19 +155,25 @@
   function applyBranding() {
     const s = state.settings;
     if (!s) return;
-    $('sidebar-school-name').textContent = s.schoolName || 'SD Namira Kraksaan';
+    const schoolName = s.schoolName || 'SD Namira Kraksaan';
+    if ($('sidebar-school-name')) $('sidebar-school-name').textContent = schoolName;
+    if ($('hero-school-subtitle')) $('hero-school-subtitle').textContent = `${schoolName} • Arsip Digital`;
     const logoSrc = s.logoDataUrl || './assets/logo-sd-namira.svg';
-    $('sidebar-logo').src = logoSrc;
-    $('mobile-logo').src = logoSrc;
+    if ($('sidebar-logo')) $('sidebar-logo').src = logoSrc;
+    if ($('hero-logo')) $('hero-logo').src = logoSrc;
 
     const dot = $('sync-dot');
     const txt = $('sync-status-text');
-    if (s.apiUrl && s.apiUrl.trim()) {
-      dot.className = 'sync-dot';
-      txt.textContent = 'Cloud Sync Aktif';
+    const toggleBtn = $('btn-hero-sync-toggle');
+    const syncEnabled = localStorage.getItem('sd_namira_auto_sync') !== 'off' && Boolean(s.apiUrl && s.apiUrl.trim());
+    if (toggleBtn) toggleBtn.classList.toggle('is-on', syncEnabled);
+
+    if (syncEnabled) {
+      if (dot) dot.className = 'sync-dot';
+      if (txt) txt.textContent = 'Cloud Sync Aktif';
     } else {
-      dot.className = 'sync-dot offline';
-      txt.textContent = 'Mode Offline (Lokal)';
+      if (dot) dot.className = 'sync-dot offline';
+      if (txt) txt.textContent = 'Mode Offline (Lokal)';
     }
   }
 
@@ -174,9 +191,17 @@
     Object.entries(counts).forEach(([key, val]) => {
       const badge = $(`badge-${key}`);
       if (badge) badge.textContent = val;
-      const stat = $(`stat-${key}`);
-      if (stat) stat.textContent = val;
     });
+
+    if ($('tile-badge-masuk')) $('tile-badge-masuk').textContent = counts.surat_masuk;
+    if ($('tile-badge-keluar')) $('tile-badge-keluar').textContent = counts.surat_keluar;
+    if ($('tile-badge-penerimaan')) $('tile-badge-penerimaan').textContent = counts.penerimaan_siswa;
+    if ($('tile-badge-mutasi')) $('tile-badge-mutasi').textContent = counts.mutasi_keluar;
+
+    const pendingCount = state.letters.filter((l) => l.status !== 'Selesai').length;
+    if ($('hero-notif-dot')) {
+      $('hero-notif-dot').style.display = pendingCount > 0 ? 'block' : 'none';
+    }
   }
 
   function populateYearFilter() {
@@ -198,9 +223,16 @@
   /* ======================== NAVIGATION ======================== */
   function navigate(target) {
     state.currentNav = target;
+    document.body.classList.toggle('on-dashboard', target === 'dashboard');
 
     document.querySelectorAll('.nav-item, .bottom-nav-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.nav === target);
+      const navTarget = btn.dataset.nav;
+      const isMatch =
+        navTarget === target ||
+        (btn.classList.contains('bottom-nav-item') &&
+          navTarget === 'semua' &&
+          ['surat_masuk', 'surat_keluar', 'mutasi_keluar'].includes(target));
+      btn.classList.toggle('active', isMatch);
     });
 
     const meta = VIEW_META[target] || VIEW_META.dashboard;
@@ -233,32 +265,65 @@
 
   /* ======================== DASHBOARD RENDER ======================== */
   function renderDashboard() {
-    // 1. Recent letters
+    // 1. Hero Circular Progress Ring & Bar
+    const total = state.letters.length;
+    const done = state.letters.filter((l) => l.status === 'Selesai').length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    const circumference = 251.2;
+    const offset = circumference - (circumference * pct) / 100;
+
+    if ($('hero-ring-circle')) $('hero-ring-circle').style.strokeDashoffset = String(offset);
+    if ($('hero-ring-pct')) $('hero-ring-pct').textContent = `${pct}%`;
+    if ($('hero-done-count')) $('hero-done-count').textContent = String(done);
+    if ($('hero-total-count')) $('hero-total-count').textContent = String(total);
+    if ($('hero-progress-bar')) $('hero-progress-bar').style.width = `${pct}%`;
+
+    // 2. Horizontal Gradient Category Cards
+    ['surat_masuk', 'surat_keluar', 'penerimaan_siswa', 'mutasi_keluar'].forEach((catKey) => {
+      const items = state.letters.filter((l) => l.kategori === catKey);
+      const catDone = items.filter((l) => l.status === 'Selesai').length;
+      const catPct = items.length > 0 ? Math.round((catDone / items.length) * 100) : 0;
+      if ($(`card-count-${catKey}`)) $(`card-count-${catKey}`).textContent = `*${items.length} Surat`;
+      if ($(`card-bar-${catKey}`)) $(`card-bar-${catKey}`).style.width = `${catPct}%`;
+      if ($(`card-pct-${catKey}`)) $(`card-pct-${catKey}`).textContent = `${catPct}%`;
+    });
+
+    // 3. Aktivitas Arsip Terbaru (Card Style)
+    const icons = {
+      surat_masuk: '📥',
+      surat_keluar: '📤',
+      penerimaan_siswa: '🎓',
+      mutasi_keluar: '🚶'
+    };
     const recent = state.letters.slice(0, 6);
     const recentEl = $('recent-list-container');
     if (recent.length === 0) {
       recentEl.innerHTML = `
-        <div class="empty-state">
-          <p>Belum ada arsip surat. Klik <strong>Catat Surat</strong> untuk mulai menambahkan.</p>
+        <div class="activity-card" style="justify-content:center;padding:26px;">
+          <span style="color:var(--text-muted);">Belum ada arsip surat. Ketuk tombol <strong>Catat Surat</strong> di atas.</span>
         </div>
       `;
     } else {
       recentEl.innerHTML = recent
-        .map((item) => {
-          const catLabel = ArsipSync.CATEGORY_LABELS[item.kategori] || item.kategori;
-          const studentSub = item.siswa?.nama ? ` • Siswa: ${esc(item.siswa.nama)}` : '';
+        .map((item, idx) => {
+          const catLabel =
+            item.kategori === 'surat_keluar' && item.jenisSurat
+              ? item.jenisSuratCustom || item.jenisSurat
+              : ArsipSync.CATEGORY_LABELS[item.kategori] || item.kategori;
+          const timeBadge = idx === 0 ? 'Terbaru' : ArsipTemplates.formatDateID(item.tanggal);
+          const studentSub = item.siswa?.nama ? ` • ${esc(item.siswa.nama)}` : '';
           return `
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);">
-              <div style="min-width:0;">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
-                  <span class="badge badge-${item.kategori}">${esc(catLabel)}</span>
-                  <span class="doc-number">${esc(item.nomor)}</span>
+            <div class="activity-card">
+              <div class="activity-icon ${item.kategori}">${icons[item.kategori] || '📄'}</div>
+              <div class="activity-main">
+                <div class="activity-top">
+                  <div class="activity-title">${esc(item.perihal)}</div>
+                  <span class="activity-time">${esc(timeBadge)}</span>
                 </div>
-                <div class="doc-title">${esc(item.perihal)}</div>
-                <div class="doc-meta">${ArsipTemplates.formatDateID(item.tanggal)} • ${esc(item.asalTujuan || '-')}${studentSub}</div>
+                <div class="activity-sub">${esc(catLabel)} • ${esc(item.nomor)}${studentSub}</div>
               </div>
-              <div style="display:flex;gap:4px;flex-shrink:0;">
-                <button class="btn btn-outline btn-sm" data-action="print" data-id="${item.id}" title="Pratinjau & Cetak">Cetak</button>
+              <div class="activity-actions">
+                <button class="btn btn-outline btn-sm" data-action="print" data-id="${item.id}" title="Cetak Resmi">Cetak</button>
                 <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${item.id}">Edit</button>
               </div>
             </div>
@@ -266,78 +331,46 @@
         })
         .join('');
     }
-
-    // 2. Monthly Bar Chart (Last 6 months)
-    const now = new Date();
-    const months = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const count = state.letters.filter((l) => (l.tanggal || '').startsWith(ym)).length;
-      months.push({ label: SHORT_MONTHS[d.getMonth()], count });
-    }
-    const maxCount = Math.max(1, ...months.map((m) => m.count));
-    $('monthly-chart').innerHTML = months
-      .map((m) => {
-        const pct = Math.round((m.count / maxCount) * 100);
-        return `
-          <div class="chart-col">
-            <span class="chart-val">${m.count}</span>
-            <div class="chart-bar-track">
-              <div class="chart-bar-fill" style="height:${m.count === 0 ? 4 : Math.max(12, pct)}%"></div>
-            </div>
-            <span class="chart-lbl">${m.label}</span>
-          </div>
-        `;
-      })
-      .join('');
-
-    // 3. Category Breakdown
-    const total = Math.max(1, state.letters.length);
-    const cats = [
-      { key: 'surat_masuk', label: 'Surat Masuk', color: '#16a34a' },
-      { key: 'surat_keluar', label: 'Surat Keluar', color: '#2563eb' },
-      { key: 'penerimaan_siswa', label: 'Penerimaan Siswa', color: '#d97706' },
-      { key: 'mutasi_keluar', label: 'Mutasi Keluar Siswa', color: '#e11d48' }
-    ];
-    $('category-breakdown').innerHTML = cats
-      .map((c) => {
-        const count = state.letters.filter((l) => l.kategori === c.key).length;
-        const pct = state.letters.length ? Math.round((count / total) * 100) : 0;
-        return `
-          <div>
-            <div class="breakdown-item-head">
-              <span>${c.label}</span>
-              <span>${count} (${pct}%)</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width:${pct}%;background:${c.color};"></div>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
   }
 
   /* ======================== ARCHIVE LIST RENDER ======================== */
+  function syncJenisKeluarFilterVisibility() {
+    const cat = $('filter-category').value;
+    const jenisSelect = $('filter-jenis-keluar');
+    const show = cat === 'surat_keluar' || cat === 'semua';
+    jenisSelect.style.display = show ? '' : 'none';
+    if (!show) jenisSelect.value = 'semua';
+  }
+
   function getFilteredLetters() {
+    syncJenisKeluarFilterVisibility();
     const query = ($('filter-search').value || '').trim().toLowerCase();
     const cat = $('filter-category').value;
+    const jenisFilter = $('filter-jenis-keluar').value;
     const year = $('filter-year').value;
     const status = $('filter-status').value;
 
     return state.letters.filter((item) => {
       if (cat !== 'semua' && item.kategori !== cat) return false;
+      if (jenisFilter !== 'semua') {
+        if (item.kategori !== 'surat_keluar') return false;
+        if ((item.jenisSurat || '') !== jenisFilter) return false;
+      }
       if (year !== 'semua' && !(item.tanggal || '').startsWith(year)) return false;
       if (status !== 'semua' && item.status !== status) return false;
       if (query) {
         const s = item.siswa || {};
+        const d = item.detailKeluar || {};
         const haystack = [
           item.nomor,
           item.perihal,
           item.asalTujuan,
           item.disposisi,
           item.isiRingkas,
+          item.jenisSurat,
+          item.jenisSuratCustom,
+          d.tugasNama,
+          d.acaraTempat,
           s.nama,
           s.nisn,
           s.nis,
@@ -399,13 +432,21 @@
           ? `<button class="btn btn-outline btn-sm" data-action="attachment" data-id="${item.id}" title="Lihat Lampiran Scan">📎</button>`
           : '';
 
+        const subCatLabel =
+          item.kategori === 'surat_keluar' && item.jenisSurat
+            ? `<div class="doc-date" style="margin-top:4px;font-weight:600;color:#1e40af;">${esc(item.jenisSuratCustom || item.jenisSurat)}</div>`
+            : '';
+
         return `
           <tr>
             <td>
               <div class="doc-number">${esc(item.nomor)}</div>
               <div class="doc-date">${ArsipTemplates.formatDateID(item.tanggal)}</div>
             </td>
-            <td><span class="badge badge-${item.kategori}">${esc(catLabel)}</span></td>
+            <td>
+              <span class="badge badge-${item.kategori}">${esc(catLabel)}</span>
+              ${subCatLabel}
+            </td>
             <td>
               <div class="doc-title">${esc(item.perihal)}</div>
               ${detailExtra}
@@ -439,10 +480,15 @@
           ? `<button class="btn btn-outline btn-sm" data-action="attachment" data-id="${item.id}">📎 Scan</button>`
           : '';
 
+        const mobileSub =
+          item.kategori === 'surat_keluar' && item.jenisSurat
+            ? ` • ${esc(item.jenisSuratCustom || item.jenisSurat)}`
+            : '';
+
         return `
           <div class="doc-card">
             <div class="doc-card-top">
-              <span class="badge badge-${item.kategori}">${esc(catLabel)}</span>
+              <span class="badge badge-${item.kategori}">${esc(catLabel)}${mobileSub}</span>
               <span class="status-pill ${statusClass(item.status)}">${esc(item.status || 'Selesai')}</span>
             </div>
             <div class="doc-number">${esc(item.nomor)}</div>
@@ -462,6 +508,11 @@
   }
 
   /* ======================== FORM MODAL LOGIC ======================== */
+  function isStudentRequiredForForm(cat, jenisKeluar) {
+    if (cat === 'penerimaan_siswa' || cat === 'mutasi_keluar') return true;
+    return cat === 'surat_keluar' && (jenisKeluar === 'Keterangan Siswa Aktif' || jenisKeluar === 'Keterangan Kelakuan Baik');
+  }
+
   function setFormCategoryUI(cat) {
     $('field-kategori').value = cat;
     document.querySelectorAll('#category-selector .cat-choice').forEach((btn) => {
@@ -469,10 +520,16 @@
     });
 
     const isMasuk = cat === 'surat_masuk';
+    const isKeluar = cat === 'surat_keluar';
     const isPenerimaan = cat === 'penerimaan_siswa';
     const isMutasi = cat === 'mutasi_keluar';
-    const isStudent = isPenerimaan || isMutasi;
+    const jenisKeluar = $('field-jenis-keluar').value || 'Pemberitahuan / Edaran';
+    const isStudent = isStudentRequiredForForm(cat, jenisKeluar);
+    const isEvent = isKeluar && ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas'].includes(jenisKeluar);
+    const isTugas = isKeluar && jenisKeluar === 'Surat Tugas';
 
+    $('wrap-jenis-keluar').style.display = isKeluar ? 'flex' : 'none';
+    $('wrap-jenis-keluar-custom').style.display = isKeluar && jenisKeluar === 'Lainnya' ? 'flex' : 'none';
     $('wrap-tanggal-terima').style.display = isMasuk ? 'flex' : 'none';
     $('wrap-disposisi').style.display = isMasuk ? 'flex' : 'none';
 
@@ -487,11 +544,23 @@
     } else if (isMutasi) {
       labelAsal.innerHTML = 'Ditujukan Kepada (Sekolah Tujuan)';
       inputAsal.placeholder = 'Otomatis terisi dari sekolah tujuan mutasi';
+    } else if (isTugas) {
+      labelAsal.innerHTML = 'Tujuan / Penerima Surat Tugas';
+      inputAsal.placeholder = 'Contoh: Ustadz/Ustadzah yang ditugaskan';
+    } else if (isStudent) {
+      labelAsal.innerHTML = 'Penerima / Pihak Terkait';
+      inputAsal.placeholder = 'Otomatis terisi dari nama siswa/orang tua';
     } else {
       labelAsal.innerHTML = 'Tujuan / Penerima Surat <span class="req">*</span>';
       inputAsal.placeholder = 'Contoh: Orang Tua/Wali Murid Kelas I – VI';
     }
 
+    document.querySelectorAll('.event-only').forEach((el) => {
+      el.style.display = isEvent ? (el.classList.contains('form-section-title') ? 'block' : 'flex') : 'none';
+    });
+    document.querySelectorAll('.tugas-only').forEach((el) => {
+      el.style.display = isTugas ? 'flex' : 'none';
+    });
     document.querySelectorAll('.student-only').forEach((el) => {
       el.style.display = isStudent ? (el.classList.contains('form-section-title') ? 'block' : 'flex') : 'none';
     });
@@ -502,8 +571,8 @@
       el.style.display = isMutasi ? 'flex' : 'none';
     });
 
-    $('label-kelas').textContent = isMutasi ? 'Kelas Terakhir' : 'Diterima di Kelas';
-    $('label-nis-reg').textContent = isMutasi ? 'Nomor Induk Siswa (NIS)' : 'NIS / No. Pendaftaran';
+    $('label-kelas').textContent = isPenerimaan ? 'Diterima di Kelas' : isMutasi ? 'Kelas Terakhir' : 'Kelas Saat Ini';
+    $('label-nis-reg').textContent = isPenerimaan ? 'NIS / No. Pendaftaran' : 'Nomor Induk Siswa (NIS)';
 
     $('field-siswa-nama').required = isStudent;
     $('field-sekolah-tujuan').required = isMutasi;
@@ -551,6 +620,8 @@
     if (existingLetter) {
       $('modal-form-title').textContent = 'Edit Arsip Surat';
       $('field-id').value = existingLetter.id;
+      $('field-jenis-keluar').value = existingLetter.jenisSurat || 'Pemberitahuan / Edaran';
+      $('field-jenis-keluar-custom').value = existingLetter.jenisSuratCustom || '';
       setFormCategoryUI(existingLetter.kategori);
       $('field-nomor').value = existingLetter.nomor || '';
       $('field-tanggal').value = existingLetter.tanggal || today;
@@ -561,6 +632,13 @@
       $('field-perihal').value = existingLetter.perihal || '';
       $('field-disposisi').value = existingLetter.disposisi || '';
       $('field-isi-ringkas').value = existingLetter.isiRingkas || '';
+
+      const d = existingLetter.detailKeluar || {};
+      $('field-tugas-nama').value = d.tugasNama || '';
+      $('field-tugas-jabatan').value = d.tugasJabatan || '';
+      $('field-acara-hari').value = d.acaraHari || '';
+      $('field-acara-waktu').value = d.acaraWaktu || '';
+      $('field-acara-tempat').value = d.acaraTempat || '';
 
       const s = existingLetter.siswa || {};
       $('field-jenis-penerimaan').value = s.jenisPenerimaan || 'Siswa Baru (PPDB)';
@@ -582,12 +660,14 @@
     } else {
       $('modal-form-title').textContent = 'Catat Arsip Surat Baru';
       $('field-id').value = '';
+      $('field-jenis-keluar').value = 'Pemberitahuan / Edaran';
+      $('field-jenis-keluar-custom').value = '';
       setFormCategoryUI(defaultCategory);
       $('field-tanggal').value = today;
       $('field-tanggal-terima').value = today;
       $('field-tanggal-pindah').value = today;
       $('field-tahun-ajaran').value = `${year}/${year + 1}`;
-      $('field-nomor').value = generateAutoLetterNumber(defaultCategory, today);
+      $('field-nomor').value = generateAutoLetterNumber(defaultCategory, today, $('field-jenis-keluar').value);
       $('field-status').value = defaultCategory === 'surat_masuk' ? 'Diproses' : 'Selesai';
       state.pendingAttachment = null;
     }
@@ -669,7 +749,24 @@
   async function handleSaveLetter(e) {
     e.preventDefault();
     const kategori = $('field-kategori').value;
-    const isStudent = kategori === 'penerimaan_siswa' || kategori === 'mutasi_keluar';
+    const jenisSurat = kategori === 'surat_keluar' ? $('field-jenis-keluar').value : '';
+    const jenisSuratCustom =
+      kategori === 'surat_keluar' && jenisSurat === 'Lainnya'
+        ? $('field-jenis-keluar-custom').value.trim()
+        : '';
+    const isStudent = isStudentRequiredForForm(kategori, jenisSurat);
+    const hasEventDetails =
+      kategori === 'surat_keluar' && ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas'].includes(jenisSurat);
+
+    const detailKeluar = hasEventDetails
+      ? {
+          tugasNama: $('field-tugas-nama').value.trim(),
+          tugasJabatan: $('field-tugas-jabatan').value.trim(),
+          acaraHari: $('field-acara-hari').value.trim(),
+          acaraWaktu: $('field-acara-waktu').value.trim(),
+          acaraTempat: $('field-acara-tempat').value.trim()
+        }
+      : null;
 
     const siswa = isStudent
       ? {
@@ -695,6 +792,10 @@
       asalTujuan = `Orang Tua/Wali a.n. ${siswa.nama}`;
     } else if (!asalTujuan && kategori === 'mutasi_keluar' && siswa?.sekolahTujuan) {
       asalTujuan = siswa.sekolahTujuan;
+    } else if (!asalTujuan && kategori === 'surat_keluar' && jenisSurat === 'Surat Tugas' && detailKeluar?.tugasNama) {
+      asalTujuan = detailKeluar.tugasNama;
+    } else if (!asalTujuan && kategori === 'surat_keluar' && siswa?.nama) {
+      asalTujuan = `Orang Tua/Wali a.n. ${siswa.nama}`;
     }
 
     let perihal = $('field-perihal').value.trim();
@@ -702,6 +803,8 @@
       perihal = `Surat Keterangan Penerimaan Siswa a.n. ${siswa.nama}`;
     } else if (!perihal && kategori === 'mutasi_keluar' && siswa?.nama) {
       perihal = `Surat Keterangan Mutasi Keluar a.n. ${siswa.nama}`;
+    } else if (!perihal && kategori === 'surat_keluar' && siswa?.nama) {
+      perihal = `Surat ${jenisSurat} a.n. ${siswa.nama}`;
     }
 
     const existingId = $('field-id').value;
@@ -711,6 +814,9 @@
       id: existingId || undefined,
       createdAt: existing?.createdAt,
       kategori,
+      jenisSurat,
+      jenisSuratCustom,
+      detailKeluar,
       nomor: $('field-nomor').value.trim(),
       tanggal: $('field-tanggal').value,
       tanggalTerima: kategori === 'surat_masuk' ? $('field-tanggal-terima').value : '',
@@ -902,6 +1008,44 @@
     };
     $('btn-add-letter').addEventListener('click', openAdd);
     $('fab-add-letter').addEventListener('click', openAdd);
+    if ($('btn-hero-cta')) $('btn-hero-cta').addEventListener('click', openAdd);
+
+    if ($('btn-hero-sync-toggle')) {
+      $('btn-hero-sync-toggle').addEventListener('click', async () => {
+        const currentlyOff = localStorage.getItem('sd_namira_auto_sync') === 'off';
+        localStorage.setItem('sd_namira_auto_sync', currentlyOff ? 'on' : 'off');
+        applyBranding();
+        if (currentlyOff) {
+          showToast('Sinkronisasi Cloud otomatis: AKTIF', 'info');
+          await handleRunSync();
+        } else {
+          showToast('Sinkronisasi Cloud otomatis: NONAKTIF (Mode Offline)', 'info');
+        }
+      });
+    }
+
+    if ($('btn-hero-notif')) {
+      $('btn-hero-notif').addEventListener('click', () => {
+        navigate('semua');
+        const pending = state.letters.some((l) => l.status === 'Belum Diproses');
+        $('filter-status').value = pending ? 'Belum Diproses' : 'Diproses';
+        renderArchiveList();
+        showToast('Menampilkan surat yang perlu ditindaklanjuti.', 'info');
+      });
+    }
+
+    if ($('tile-print-agenda')) {
+      $('tile-print-agenda').addEventListener('click', () => {
+        openAgendaPrintPreview(state.letters, 'BUKU AGENDA ARSIP SURAT — SD NAMIRA KRAKSAAN');
+      });
+    }
+
+    if ($('tile-export-excel')) {
+      $('tile-export-excel').addEventListener('click', () => {
+        ArsipSync.exportToCSV(state.letters);
+        showToast('File Rekapan Excel (CSV) berhasil diunduh.');
+      });
+    }
 
     // Category choice inside form
     document.querySelectorAll('#category-selector .cat-choice').forEach((btn) => {
@@ -909,14 +1053,26 @@
         const cat = btn.dataset.cat;
         setFormCategoryUI(cat);
         if (!$('field-id').value) {
-          $('field-nomor').value = generateAutoLetterNumber(cat, $('field-tanggal').value);
+          $('field-nomor').value = generateAutoLetterNumber(cat, $('field-tanggal').value, $('field-jenis-keluar').value);
           $('field-status').value = cat === 'surat_masuk' ? 'Diproses' : 'Selesai';
         }
       });
     });
 
+    $('field-jenis-keluar').addEventListener('change', () => {
+      const cat = $('field-kategori').value;
+      setFormCategoryUI(cat);
+      if (!$('field-id').value && cat === 'surat_keluar') {
+        $('field-nomor').value = generateAutoLetterNumber(cat, $('field-tanggal').value, $('field-jenis-keluar').value);
+      }
+    });
+
     $('btn-gen-number').addEventListener('click', () => {
-      $('field-nomor').value = generateAutoLetterNumber($('field-kategori').value, $('field-tanggal').value);
+      $('field-nomor').value = generateAutoLetterNumber(
+        $('field-kategori').value,
+        $('field-tanggal').value,
+        $('field-jenis-keluar').value
+      );
     });
 
     // Auto-fill Perihal when typing student name for convenience
@@ -928,6 +1084,8 @@
         $('field-perihal').value = `Surat Keterangan Penerimaan Siswa a.n. ${nama}`;
       } else if (cat === 'mutasi_keluar') {
         $('field-perihal').value = `Surat Keterangan Pindah / Mutasi Keluar a.n. ${nama}`;
+      } else if (cat === 'surat_keluar') {
+        $('field-perihal').value = `Surat ${$('field-jenis-keluar').value} a.n. ${nama}`;
       }
     });
 
@@ -935,7 +1093,7 @@
     $('letter-form').addEventListener('submit', handleSaveLetter);
 
     // Filters
-    ['filter-search', 'filter-category', 'filter-year', 'filter-status'].forEach((id) => {
+    ['filter-search', 'filter-category', 'filter-jenis-keluar', 'filter-year', 'filter-status'].forEach((id) => {
       $(id).addEventListener('input', renderArchiveList);
       $(id).addEventListener('change', renderArchiveList);
     });

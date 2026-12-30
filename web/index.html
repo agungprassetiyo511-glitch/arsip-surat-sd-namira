@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#0b2147" />
   <meta name="description" content="Aplikasi Arsip Surat Masuk, Surat Keluar, Penerimaan Siswa, dan Surat Mutasi Keluar SD Namira Kraksaan" />
   <title>Arsip Surat — SD Namira Kraksaan</title>
   <link rel="manifest" href="./manifest.json" />
@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./css/style.css" />
   <link rel="stylesheet" href="./css/print.css" />
 </head>
-<body>
+<body class="on-dashboard">
   <div class="app-shell">
     <!-- ==================== SIDEBAR (DESKTOP) ==================== -->
     <aside class="sidebar" aria-label="Navigasi Utama">
@@ -26,8 +26,8 @@
       <nav class="sidebar-nav">
         <div class="nav-section-label">Menu Utama</div>
         <button class="nav-item active" data-nav="dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-          <span>Dashboard</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Beranda</span>
         </button>
         <button class="nav-item" data-nav="semua">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
@@ -69,132 +69,274 @@
           <span class="sync-dot offline" id="sync-dot"></span>
           <span id="sync-status-text">Mode Offline (Lokal)</span>
         </div>
-        <div>Versi 1.0 • Web &amp; Android</div>
+        <div>SD Namira Kraksaan • v1.3</div>
       </div>
     </aside>
 
     <!-- ==================== MAIN CONTENT ==================== -->
     <div class="main-content">
+      <!-- Topbar untuk Halaman Arsip & Pengaturan -->
       <header class="topbar">
         <div class="topbar-left">
-          <img id="mobile-logo" class="mobile-brand-logo" src="./assets/logo-sd-namira.svg" alt="Logo" />
+          <button class="btn-back-home" data-nav="dashboard" aria-label="Kembali ke Beranda" title="Beranda">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
           <div class="page-title-wrap">
-            <h2 id="page-title">Dashboard Arsip Surat</h2>
-            <p id="page-subtitle">SD Namira Kraksaan — Ringkasan surat masuk, keluar, penerimaan &amp; mutasi siswa</p>
+            <h2 id="page-title">Arsip Surat</h2>
+            <p id="page-subtitle">SD Namira Kraksaan</p>
           </div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-outline btn-sm hide-mobile" id="btn-sync-now" title="Sinkronisasi Cloud">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span>Sync</span>
-          </button>
-          <button class="btn btn-outline btn-sm hide-mobile" id="btn-print-agenda" title="Cetak Buku Agenda">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>Cetak Agenda</span>
-          </button>
-          <button class="btn btn-primary btn-sm" id="btn-add-letter">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Catat Surat</span>
-          </button>
+          <button class="btn btn-outline btn-sm hide-mobile" id="btn-sync-now" title="Sinkronisasi Cloud">Sync</button>
+          <button class="btn btn-outline btn-sm hide-mobile" id="btn-print-agenda" title="Cetak Buku Agenda">Cetak Agenda</button>
+          <button class="btn btn-primary btn-sm" id="btn-add-letter">+ Catat Surat</button>
         </div>
       </header>
 
       <main class="page-container">
-        <!-- ==================== VIEW: DASHBOARD ==================== -->
+        <!-- ==================== VIEW: DASHBOARD (MODERN NAVY BLUE UI) ==================== -->
         <section id="view-dashboard" class="view-section active">
-          <div class="stats-grid">
-            <div class="stat-card" data-jump="surat_masuk">
-              <div>
-                <div class="stat-label">Surat Masuk</div>
-                <div class="stat-value" id="stat-surat_masuk">0</div>
-                <div class="stat-sub">Dinas, Yayasan &amp; Instansi</div>
-              </div>
-              <div class="stat-icon masuk">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-              </div>
-            </div>
-
-            <div class="stat-card" data-jump="surat_keluar">
-              <div>
-                <div class="stat-label">Surat Keluar</div>
-                <div class="stat-value" id="stat-surat_keluar">0</div>
-                <div class="stat-sub">Undangan, Edaran &amp; Tugas</div>
-              </div>
-              <div class="stat-icon keluar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              </div>
-            </div>
-
-            <div class="stat-card" data-jump="penerimaan_siswa">
-              <div>
-                <div class="stat-label">Penerimaan Siswa</div>
-                <div class="stat-value" id="stat-penerimaan_siswa">0</div>
-                <div class="stat-sub">PPDB &amp; Mutasi Masuk</div>
-              </div>
-              <div class="stat-icon penerimaan">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <!-- Curved Hero Header + Overlapping Dark Progress Card -->
+          <div class="hero-header-wrap">
+            <div class="hero-bg">
+              <div class="hero-inner">
+                <div class="hero-top-row">
+                  <div class="hero-profile">
+                    <img id="hero-logo" class="hero-avatar" src="./assets/logo-sd-namira.svg" alt="Logo SD Namira" />
+                    <div class="hero-greeting">
+                      <h1>Halo Admin TU,</h1>
+                      <p id="hero-school-subtitle">SD Namira Kraksaan • Arsip Digital</p>
+                    </div>
+                  </div>
+                  <div class="hero-controls">
+                    <button type="button" class="sync-toggle-pill is-on" id="btn-hero-sync-toggle" title="Sinkronisasi Cloud Otomatis">
+                      <span class="tog-on">ON</span>
+                      <span class="tog-off">OFF</span>
+                    </button>
+                    <button type="button" class="notif-btn" id="btn-hero-notif" title="Lihat Surat Belum Diproses">
+                      <svg viewBox="0 0 24 24" stroke-width="1.6"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                      <span class="notif-dot" id="hero-notif-dot" style="display:none;"></span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="stat-card" data-jump="mutasi_keluar">
-              <div>
-                <div class="stat-label">Mutasi Keluar Siswa</div>
-                <div class="stat-value" id="stat-mutasi_keluar">0</div>
-                <div class="stat-sub">Surat Pindah Sekolah</div>
-              </div>
-              <div class="stat-icon mutasi">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 21 11 19 9"/><line x1="21" y1="11" x2="19" y2="13"/></svg>
+            <!-- Overlapping Dark Navy Progress Card -->
+            <div class="progress-card-shell">
+              <div class="progress-card">
+                <div class="ring-wrap">
+                  <svg viewBox="0 0 100 100">
+                    <circle class="ring-track" cx="50" cy="50" r="40" />
+                    <circle class="ring-fill" id="hero-ring-circle" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="62.8" />
+                  </svg>
+                  <div class="ring-label" id="hero-ring-pct">0%</div>
+                </div>
+
+                <div class="progress-info">
+                  <div class="pi-kicker">Progres Arsip Surat Sekolah</div>
+                  <div class="pi-headline">
+                    <span class="hl-green" id="hero-done-count">0</span> dari
+                    <span id="hero-total-count">0</span> Surat
+                    <span class="hl-muted">Selesai</span>
+                  </div>
+                  <div class="pi-bar-track">
+                    <div class="pi-bar-fill" id="hero-progress-bar" style="width:0%;"></div>
+                  </div>
+                </div>
+
+                <!-- Cutout Blue CTA Pill Button -->
+                <div class="progress-cta-notch">
+                  <button type="button" class="progress-cta-btn" id="btn-hero-cta">
+                    <span>Catat Surat</span>
+                    <span class="progress-cta-arrow">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="quick-actions-grid">
-            <button class="quick-action-btn" data-quick-add="surat_masuk">
-              <div class="qa-dot stat-icon masuk">+</div>
-              <div><strong>Catat Surat Masuk</strong><small>Arsip &amp; Disposisi</small></div>
-            </button>
-            <button class="quick-action-btn" data-quick-add="surat_keluar">
-              <div class="qa-dot stat-icon keluar">+</div>
-              <div><strong>Buat Surat Keluar</strong><small>Nomor otomatis &amp; cetak</small></div>
-            </button>
-            <button class="quick-action-btn" data-quick-add="penerimaan_siswa">
-              <div class="qa-dot stat-icon penerimaan">+</div>
-              <div><strong>Penerimaan Siswa</strong><small>Cetak surat keterangan</small></div>
-            </button>
-            <button class="quick-action-btn" data-quick-add="mutasi_keluar">
-              <div class="qa-dot stat-icon mutasi">+</div>
-              <div><strong>Mutasi Keluar</strong><small>Cetak surat pindah siswa</small></div>
-            </button>
-          </div>
-
-          <div class="dashboard-grid">
-            <div class="panel">
-              <div class="panel-header">
-                <h3>Arsip Terbaru</h3>
-                <button class="btn btn-ghost btn-sm" data-jump="semua">Lihat Semua &rarr;</button>
-              </div>
-              <div id="recent-list-container" class="panel-body"></div>
+          <div class="dash-body">
+            <!-- Section: Menu Utama (4x2 Soft Ice-Blue App Grid) -->
+            <div class="section-heading-row" style="margin-top:6px;">
+              <h3>Menu Utama</h3>
             </div>
 
-            <div style="display:flex;flex-direction:column;gap:18px;">
-              <div class="panel">
-                <div class="panel-header">
-                  <h3>Statistik 6 Bulan Terakhir</h3>
+            <div class="menu-utama-grid">
+              <!-- Tile 1: Dark Navy Featured -->
+              <button type="button" class="menu-tile featured" data-jump="semua">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="6" y="10" width="17" height="28" rx="4" fill="#3b82f6"/>
+                    <rect x="25" y="10" width="17" height="28" rx="4" fill="#60a5fa"/>
+                    <path d="M10 17h9M10 23h9M29 17h9M29 23h9" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
                 </div>
-                <div class="panel-body">
-                  <div class="chart-bars" id="monthly-chart"></div>
-                </div>
-              </div>
+                <span class="menu-tile-label">Semua Arsip</span>
+              </button>
 
-              <div class="panel">
-                <div class="panel-header">
-                  <h3>Proporsi Kategori</h3>
+              <!-- Tile 2: Surat Masuk -->
+              <button type="button" class="menu-tile" data-jump="surat_masuk">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="7" y="12" width="34" height="26" rx="6" fill="#2563eb"/>
+                    <path d="M7 22h11l3 5h6l3-5h11v10a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V22z" fill="#60a5fa"/>
+                    <path d="M24 8v12m0 0-5-5m5 5 5-5" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="tile-pill green" id="tile-badge-masuk">0</span>
                 </div>
-                <div class="panel-body">
-                  <div class="breakdown-list" id="category-breakdown"></div>
+                <span class="menu-tile-label">Surat Masuk</span>
+              </button>
+
+              <!-- Tile 3: Surat Keluar -->
+              <button type="button" class="menu-tile" data-jump="surat_keluar">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M40 9 7 22l12 5 5 12L40 9z" fill="#2563eb"/>
+                    <path d="M19 27 40 9 24 39l-5-12z" fill="#60a5fa"/>
+                  </svg>
+                  <span class="tile-pill red" id="tile-badge-keluar">0</span>
                 </div>
-              </div>
+                <span class="menu-tile-label">Surat Keluar</span>
+              </button>
+
+              <!-- Tile 4: Penerimaan Siswa -->
+              <button type="button" class="menu-tile" data-jump="penerimaan_siswa">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="10" y="8" width="28" height="34" rx="5" fill="#94a3b8"/>
+                    <rect x="14" y="12" width="20" height="26" rx="3" fill="#ffffff"/>
+                    <rect x="18" y="6" width="12" height="6" rx="3" fill="#f59e0b"/>
+                    <path d="M18 20h12M18 26h8" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="32" cy="30" r="6" fill="#22c55e"/>
+                    <path d="M29.5 30l1.8 1.8 3.2-3.6" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="tile-pill amber" id="tile-badge-penerimaan">0</span>
+                </div>
+                <span class="menu-tile-label">Penerimaan</span>
+              </button>
+
+              <!-- Tile 5: Mutasi Keluar -->
+              <button type="button" class="menu-tile" data-jump="mutasi_keluar">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M10 21l24-10v24L10 25v-4z" fill="#2563eb"/>
+                    <rect x="34" y="11" width="5" height="24" rx="2.5" fill="#60a5fa"/>
+                    <path d="M14 26l4 11h5l-3-10" fill="#1e3a8a"/>
+                  </svg>
+                  <span class="tile-pill red" id="tile-badge-mutasi">0</span>
+                </div>
+                <span class="menu-tile-label">Mutasi Keluar</span>
+              </button>
+
+              <!-- Tile 6: Cetak Agenda -->
+              <button type="button" class="menu-tile" id="tile-print-agenda">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="8" y="12" width="32" height="28" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+                    <path d="M8 18a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v4H8v-4z" fill="#2563eb"/>
+                    <rect x="14" y="26" width="6" height="5" rx="1.5" fill="#60a5fa"/>
+                    <rect x="23" y="26" width="6" height="5" rx="1.5" fill="#f59e0b"/>
+                    <rect x="14" y="33" width="6" height="4" rx="1.5" fill="#cbd5e1"/>
+                  </svg>
+                </div>
+                <span class="menu-tile-label">Buku Agenda</span>
+              </button>
+
+              <!-- Tile 7: Rekapan Excel -->
+              <button type="button" class="menu-tile" id="tile-export-excel">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M8 14a4 4 0 0 1 4-4h9l4 4h11a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V14z" fill="#2563eb"/>
+                    <path d="M8 20h32v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V20z" fill="#3b82f6"/>
+                    <rect x="28" y="24" width="6" height="10" rx="2" fill="#93c5fd"/>
+                  </svg>
+                </div>
+                <span class="menu-tile-label">Rekapan</span>
+              </button>
+
+              <!-- Tile 8: Pengaturan / Lainnya -->
+              <button type="button" class="menu-tile" data-jump="pengaturan">
+                <div class="menu-tile-icon">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="8" y="8" width="32" height="32" rx="9" fill="#ffffff"/>
+                    <rect x="13" y="13" width="9" height="9" rx="2.5" fill="#0b1b36"/>
+                    <rect x="26" y="13" width="9" height="9" rx="2.5" fill="#f59e0b"/>
+                    <rect x="13" y="26" width="9" height="9" rx="2.5" fill="#1e3a8a"/>
+                    <rect x="26" y="26" width="9" height="9" rx="2.5" fill="#60a5fa"/>
+                  </svg>
+                </div>
+                <span class="menu-tile-label">Lainnya</span>
+              </button>
             </div>
+
+            <div class="carousel-dots" aria-hidden="true">
+              <span class="active"></span>
+              <span></span>
+              <span></span>
+            </div>
+
+            <!-- Section: Kategori Surat (Horizontal Scroll Gradient Cards) -->
+            <div class="section-heading-row">
+              <h3>Kategori Surat</h3>
+              <button type="button" class="section-link" data-jump="semua">Lihat Semua</button>
+            </div>
+
+            <div class="category-cards-scroll">
+              <button type="button" class="cat-grad-card theme-1" data-jump="surat_masuk">
+                <div>
+                  <div class="cat-grad-title">Surat Masuk</div>
+                  <div class="cat-grad-sub" id="card-count-surat_masuk">*0 Surat</div>
+                </div>
+                <div class="cat-grad-footer">
+                  <div class="cat-grad-bar"><div id="card-bar-surat_masuk" style="width:0%"></div></div>
+                  <span class="cat-grad-pct" id="card-pct-surat_masuk">0%</span>
+                </div>
+              </button>
+
+              <button type="button" class="cat-grad-card theme-2" data-jump="surat_keluar">
+                <div>
+                  <div class="cat-grad-title">Surat Keluar</div>
+                  <div class="cat-grad-sub" id="card-count-surat_keluar">*0 Surat</div>
+                </div>
+                <div class="cat-grad-footer">
+                  <div class="cat-grad-bar"><div id="card-bar-surat_keluar" style="width:0%"></div></div>
+                  <span class="cat-grad-pct" id="card-pct-surat_keluar">0%</span>
+                </div>
+              </button>
+
+              <button type="button" class="cat-grad-card theme-3" data-jump="penerimaan_siswa">
+                <div>
+                  <div class="cat-grad-title">Penerimaan Siswa</div>
+                  <div class="cat-grad-sub" id="card-count-penerimaan_siswa">*0 Surat</div>
+                </div>
+                <div class="cat-grad-footer">
+                  <div class="cat-grad-bar"><div id="card-bar-penerimaan_siswa" style="width:0%"></div></div>
+                  <span class="cat-grad-pct" id="card-pct-penerimaan_siswa">0%</span>
+                </div>
+              </button>
+
+              <button type="button" class="cat-grad-card theme-4" data-jump="mutasi_keluar">
+                <div>
+                  <div class="cat-grad-title">Mutasi Keluar</div>
+                  <div class="cat-grad-sub" id="card-count-mutasi_keluar">*0 Surat</div>
+                </div>
+                <div class="cat-grad-footer">
+                  <div class="cat-grad-bar"><div id="card-bar-mutasi_keluar" style="width:0%"></div></div>
+                  <span class="cat-grad-pct" id="card-pct-mutasi_keluar">0%</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Section: Aktivitas Terbaru -->
+            <div class="section-heading-row">
+              <h3>Aktivitas Arsip Terbaru</h3>
+              <button type="button" class="section-link" data-quick-add="surat_keluar">+ Buat Surat</button>
+            </div>
+
+            <div class="activity-list" id="recent-list-container"></div>
           </div>
         </section>
 
@@ -214,6 +356,21 @@
               <option value="mutasi_keluar">Mutasi Keluar Siswa</option>
             </select>
 
+            <select id="filter-jenis-keluar" class="filter-select" aria-label="Filter Jenis Surat Keluar" style="display:none;">
+              <option value="semua">Semua Jenis Surat Keluar</option>
+              <option value="Undangan">Undangan</option>
+              <option value="Pemberitahuan / Edaran">Pemberitahuan / Edaran</option>
+              <option value="Surat Tugas">Surat Tugas</option>
+              <option value="Keterangan Siswa Aktif">Keterangan Siswa Aktif</option>
+              <option value="Keterangan Kelakuan Baik">Keterangan Kelakuan Baik</option>
+              <option value="Permohonan">Permohonan</option>
+              <option value="Surat Pengantar">Surat Pengantar</option>
+              <option value="Surat Keputusan (SK)">Surat Keputusan (SK)</option>
+              <option value="Surat Rekomendasi">Surat Rekomendasi</option>
+              <option value="Panggilan Orang Tua">Panggilan Orang Tua</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+
             <select id="filter-year" class="filter-select" aria-label="Filter Tahun">
               <option value="semua">Semua Tahun</option>
             </select>
@@ -225,14 +382,8 @@
               <option value="Belum Diproses">Belum Diproses</option>
             </select>
 
-            <button class="btn btn-outline btn-sm" id="btn-export-csv" title="Unduh Rekap Excel (CSV)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Excel (CSV)</span>
-            </button>
-            <button class="btn btn-outline btn-sm" id="btn-print-filtered" title="Cetak Buku Agenda Sesuai Filter">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-              <span>Cetak Rekap</span>
-            </button>
+            <button class="btn btn-outline btn-sm" id="btn-export-csv" title="Unduh Rekap Excel (CSV)">Excel (CSV)</button>
+            <button class="btn btn-outline btn-sm" id="btn-print-filtered" title="Cetak Buku Agenda Sesuai Filter">Cetak Rekap</button>
           </div>
 
           <div class="panel">
@@ -241,7 +392,7 @@
                 <thead>
                   <tr>
                     <th style="width:190px;">No. Surat &amp; Tanggal</th>
-                    <th style="width:150px;">Kategori</th>
+                    <th style="width:160px;">Kategori</th>
                     <th>Perihal / Data Siswa</th>
                     <th style="width:190px;">Asal / Tujuan</th>
                     <th style="width:110px;">Status</th>
@@ -258,7 +409,6 @@
         <!-- ==================== VIEW: SETTINGS & SYNC ==================== -->
         <section id="view-settings" class="view-section">
           <div class="settings-grid">
-            <!-- Kop Surat & Identitas Sekolah -->
             <div class="panel">
               <div class="panel-header">
                 <h3>Identitas &amp; Kop Surat Sekolah</h3>
@@ -303,7 +453,7 @@
                   </div>
                   <div class="form-group">
                     <label>Nama Kepala Sekolah</label>
-                    <input type="text" class="form-control" id="set-principal" placeholder="Nama lengkap & gelar" />
+                    <input type="text" class="form-control" id="set-principal" placeholder="Nama lengkap &amp; gelar" />
                   </div>
                   <div class="form-group">
                     <label>NIP / NIY Kepala Sekolah</label>
@@ -312,12 +462,12 @@
                   <div class="form-group">
                     <label>Logo Sekolah (PNG/JPG/SVG)</label>
                     <input type="file" class="form-control" id="set-logo-file" accept="image/*" />
-                    <small style="color:var(--text-muted)">Opsional — mengganti logo default pada aplikasi &amp; Kop Surat.</small>
+                    <small style="color:var(--text-muted)">Opsional — mengganti logo aplikasi &amp; Kop Surat.</small>
                   </div>
                   <div class="form-group">
                     <label>Scan TTD / Stempel (PNG Transparan)</label>
                     <input type="file" class="form-control" id="set-ttd-file" accept="image/*" />
-                    <small style="color:var(--text-muted)">Opsional — tampil otomatis pada blok tanda tangan saat cetak.</small>
+                    <small style="color:var(--text-muted)">Opsional — tampil otomatis pada blok tanda tangan.</small>
                   </div>
                   <div class="form-group full" style="flex-direction:row;gap:10px;justify-content:flex-end;margin-top:6px;">
                     <button type="button" class="btn btn-outline btn-sm" id="btn-reset-branding">Reset Logo/TTD</button>
@@ -327,23 +477,22 @@
               </div>
             </div>
 
-            <!-- Backup, Restore & Cloud Sync -->
             <div style="display:flex;flex-direction:column;gap:18px;">
               <div class="panel">
                 <div class="panel-header">
-                  <h3>Sinkronisasi Cloud / Server Sekolah (Opsional)</h3>
+                  <h3>Sinkronisasi Cloudflare D1 / Server</h3>
                 </div>
                 <div class="panel-body">
                   <p style="margin-top:0;color:var(--text-muted);font-size:13px;">
-                    Aplikasi berjalan <strong>100% offline</strong> secara default. Jika ingin data Website dan HP Android sinkron otomatis, isi URL backend dari folder <code>cloud-sync/</code> (Cloudflare Workers atau Server LAN Node.js).
+                    Data tersimpan <strong>offline-first</strong> di perangkat dan otomatis sinkron dengan <strong>Cloudflare D1</strong> saat online.
                   </p>
                   <form id="form-sync-settings" class="form-grid">
                     <div class="form-group full">
                       <label>URL API Backend</label>
-                      <input type="url" class="form-control" id="set-api-url" placeholder="https://arsip-sd-namira.username.workers.dev" />
+                      <input type="url" class="form-control" id="set-api-url" placeholder="https://arsip-surat-sd-namira.agungprassetiyo511.workers.dev" />
                     </div>
                     <div class="form-group full">
-                      <label>Token Keamanan (API Key)</label>
+                      <label>Token Keamanan (Opsional)</label>
                       <input type="password" class="form-control" id="set-api-token" placeholder="Masukkan token rahasia sekolah" />
                     </div>
                     <div class="form-group full" style="flex-direction:row;gap:8px;flex-wrap:wrap;">
@@ -360,22 +509,15 @@
                 </div>
                 <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
                   <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                    <button class="btn btn-outline" id="btn-backup-json">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      <span>Backup Data (.json)</span>
-                    </button>
+                    <button class="btn btn-outline" id="btn-backup-json">Backup Data (.json)</button>
                     <label class="btn btn-outline" style="cursor:pointer;">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                      <span>Restore Data (.json)</span>
+                      Restore Data (.json)
                       <input type="file" id="input-restore-json" accept="application/json,.json" hidden />
                     </label>
                   </div>
-                  <p style="margin:0;font-size:12.5px;color:var(--text-muted);">
-                    Gunakan Backup JSON untuk memindahkan seluruh arsip surat &amp; lampiran antar komputer TU dan HP Android secara offline.
-                  </p>
                   <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
                   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
-                    <span style="font-size:12.5px;color:var(--text-muted);">Data contoh bawaan dapat dihapus kapan saja:</span>
+                    <span style="font-size:12.5px;color:var(--text-muted);">Kelola data contoh bawaan:</span>
                     <div style="display:flex;gap:8px;">
                       <button class="btn btn-outline btn-sm" id="btn-load-demo">Muat Data Contoh</button>
                       <button class="btn btn-danger btn-sm" id="btn-clear-all">Kosongkan Arsip</button>
@@ -390,37 +532,36 @@
     </div>
   </div>
 
-  <!-- ==================== MOBILE BOTTOM NAV & FAB ==================== -->
-  <button class="fab-add" id="fab-add-letter" aria-label="Tambah Surat Baru">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-  </button>
+  <!-- ==================== CURVED MOBILE BOTTOM NAV WITH CENTER GLOW BUTTON ==================== -->
+  <div class="bottom-nav-wrap">
+    <nav class="bottom-nav" aria-label="Navigasi Mobile">
+      <button class="bottom-nav-item active" data-nav="dashboard" aria-label="Beranda">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5L12 3z"/></svg>
+        <span class="nav-active-dot"></span>
+      </button>
 
-  <nav class="bottom-nav" aria-label="Navigasi Mobile">
-    <button class="bottom-nav-item active" data-nav="dashboard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-      <span>Beranda</span>
-    </button>
-    <button class="bottom-nav-item" data-nav="surat_masuk">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-      <span>Masuk</span>
-    </button>
-    <button class="bottom-nav-item" data-nav="surat_keluar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      <span>Keluar</span>
-    </button>
-    <button class="bottom-nav-item" data-nav="penerimaan_siswa">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-      <span>PPDB</span>
-    </button>
-    <button class="bottom-nav-item" data-nav="mutasi_keluar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 21 11 19 9"/><line x1="21" y1="11" x2="19" y2="13"/></svg>
-      <span>Mutasi</span>
-    </button>
-    <button class="bottom-nav-item" data-nav="pengaturan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>Atur</span>
-    </button>
-  </nav>
+      <button class="bottom-nav-item" data-nav="semua" aria-label="Cari Arsip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <span class="nav-active-dot"></span>
+      </button>
+
+      <div class="center-fab-slot">
+        <button class="center-fab-btn" id="fab-add-letter" aria-label="Catat Surat Baru" title="Catat Surat Baru">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <button class="bottom-nav-item" data-nav="penerimaan_siswa" aria-label="Siswa">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span class="nav-active-dot"></span>
+      </button>
+
+      <button class="bottom-nav-item" data-nav="pengaturan" aria-label="Pengaturan">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+        <span class="nav-active-dot"></span>
+      </button>
+    </nav>
+  </div>
 
   <!-- ==================== MODAL: TAMBAH / EDIT SURAT ==================== -->
   <div class="modal-backdrop" id="modal-form">
@@ -442,6 +583,28 @@
                 <button type="button" class="cat-choice" data-cat="mutasi_keluar">🚶 Mutasi Keluar</button>
               </div>
               <input type="hidden" id="field-kategori" value="surat_masuk" />
+            </div>
+
+            <div class="form-group full" id="wrap-jenis-keluar" style="display:none;">
+              <label>Jenis / Sub-Kategori Surat Keluar Sekolah <span class="req">*</span></label>
+              <select class="form-control" id="field-jenis-keluar">
+                <option value="Pemberitahuan / Edaran">Pemberitahuan / Edaran (421.2)</option>
+                <option value="Undangan">Surat Undangan (005)</option>
+                <option value="Surat Tugas">Surat Tugas Guru / Pegawai (094)</option>
+                <option value="Keterangan Siswa Aktif">Surat Keterangan Siswa Aktif (421.2)</option>
+                <option value="Keterangan Kelakuan Baik">Surat Keterangan Kelakuan Baik (421.2)</option>
+                <option value="Permohonan">Surat Permohonan (421.2)</option>
+                <option value="Surat Pengantar">Surat Pengantar Berkas (421.2)</option>
+                <option value="Surat Keputusan (SK)">Surat Keputusan / SK Sekolah (421.2/SK)</option>
+                <option value="Surat Rekomendasi">Surat Rekomendasi (421.2)</option>
+                <option value="Panggilan Orang Tua">Surat Panggilan Orang Tua (421.2)</option>
+                <option value="Lainnya">Surat Keluar Lainnya...</option>
+              </select>
+            </div>
+
+            <div class="form-group full" id="wrap-jenis-keluar-custom" style="display:none;">
+              <label>Sebutkan Jenis Surat Lainnya</label>
+              <input type="text" class="form-control" id="field-jenis-keluar-custom" placeholder="Contoh: Surat Kuasa, Berita Acara, MoU, dll." />
             </div>
 
             <div class="form-group">
@@ -489,6 +652,36 @@
             <div class="form-group full">
               <label>Perihal / Judul Surat <span class="req">*</span></label>
               <input type="text" class="form-control" id="field-perihal" placeholder="Ringkasan perihal surat" required />
+            </div>
+
+            <!-- ===== BAGIAN KHUSUS: DETAIL ACARA (UNDANGAN / PANGGILAN / TUGAS) ===== -->
+            <div class="form-section-title event-only" style="display:none;">
+              Rincian Pelaksanaan / Penugasan (Otomatis Tampil di Surat Cetak)
+            </div>
+
+            <div class="form-group tugas-only" style="display:none;">
+              <label>Nama Guru / Pegawai yang Ditugaskan</label>
+              <input type="text" class="form-control" id="field-tugas-nama" placeholder="Nama lengkap &amp; gelar" />
+            </div>
+
+            <div class="form-group tugas-only" style="display:none;">
+              <label>Jabatan / NIP-NIY</label>
+              <input type="text" class="form-control" id="field-tugas-jabatan" placeholder="Contoh: Guru Kelas IV / Operator Sekolah" />
+            </div>
+
+            <div class="form-group event-only" style="display:none;">
+              <label>Hari, Tanggal Pelaksanaan</label>
+              <input type="text" class="form-control" id="field-acara-hari" placeholder="Contoh: Sabtu, 10 Januari 2027" />
+            </div>
+
+            <div class="form-group event-only" style="display:none;">
+              <label>Waktu / Pukul</label>
+              <input type="text" class="form-control" id="field-acara-waktu" placeholder="Contoh: 08.00 WIB s.d. selesai" />
+            </div>
+
+            <div class="form-group full event-only" style="display:none;">
+              <label>Tempat Pelaksanaan</label>
+              <input type="text" class="form-control" id="field-acara-tempat" placeholder="Contoh: Aula SD Namira Kraksaan" />
             </div>
 
             <!-- ===== BAGIAN KHUSUS: PENERIMAAN SISWA & MUTASI KELUAR ===== -->
@@ -579,7 +772,6 @@
               <input type="text" class="form-control" id="field-alasan-mutasi" placeholder="Contoh: Mengikuti pindah tugas orang tua / pindah domisili" />
             </div>
 
-            <!-- ===== DISPOSISI / RINGKASAN ISI SURAT ===== -->
             <div class="form-group full" id="wrap-disposisi">
               <label>Disposisi Kepala Sekolah / Catatan Tindak Lanjut</label>
               <textarea class="form-control" id="field-disposisi" placeholder="Catatan disposisi atau instruksi tindak lanjut..."></textarea>
@@ -590,7 +782,6 @@
               <textarea class="form-control" id="field-isi-ringkas" placeholder="Tuliskan isi ringkas atau paragraf utama surat..."></textarea>
             </div>
 
-            <!-- ===== LAMPIRAN SCAN PDF / FOTO ===== -->
             <div class="form-group full">
               <label>Lampiran Scan Surat (PDF / Foto dari Galeri atau Kamera)</label>
               <div class="upload-zone">
@@ -621,10 +812,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" data-close-modal="modal-preview">Tutup</button>
-        <button type="button" class="btn btn-primary" id="btn-do-print">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          <span>Cetak / Simpan PDF</span>
-        </button>
+        <button type="button" class="btn btn-primary" id="btn-do-print">Cetak / Simpan PDF</button>
       </div>
     </div>
   </div>
@@ -644,13 +832,9 @@
     </div>
   </div>
 
-  <!-- Hidden Print Container -->
   <div id="print-area"></div>
-
-  <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- App Scripts -->
   <script src="./js/config.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/sync.js"></script>

@@ -4,8 +4,8 @@
   "description": "Aplikasi Arsip Surat Masuk, Surat Keluar, Penerimaan Siswa, dan Mutasi Keluar SD Namira Kraksaan",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#064e3b",
-  "theme_color": "#0f766e",
+  "background_color": "#0b2147",
+  "theme_color": "#0b2147",
   "orientation": "any",
   "lang": "id",
   "icons": [

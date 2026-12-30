@@ -46,6 +46,7 @@
     const headers = [
       'No',
       'Kategori',
+      'Jenis Surat Keluar',
       'Nomor Surat',
       'Tanggal Surat',
       'Tanggal Diterima',
@@ -73,10 +74,13 @@
         item.kategori === 'mutasi_keluar'
           ? s.alasanMutasi || ''
           : item.disposisi || item.isiRingkas || '';
+      const jenisKeluar =
+        item.kategori === 'surat_keluar' ? item.jenisSuratCustom || item.jenisSurat || '' : '';
 
       return [
         idx + 1,
         CATEGORY_LABELS[item.kategori] || item.kategori,
+        jenisKeluar,
         item.nomor,
         item.tanggal,
         item.tanggalTerima || '',

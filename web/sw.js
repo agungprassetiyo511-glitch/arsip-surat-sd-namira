@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arsip-sd-namira-v1.1.0';
+const CACHE_NAME = 'arsip-sd-namira-v1.3.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
