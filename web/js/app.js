@@ -41,7 +41,8 @@
     letters: [],
     settings: null,
     pendingAttachments: [], // [{ id, label, name, type, size, dataUrl }]
-    currentPrintHtml: ''
+    currentPrintHtml: '',
+    paperSize: localStorage.getItem('sd_namira_paper_size') === 'F4' ? 'F4' : 'A4'
   };
 
   function getLetterAttachments(letter) {
@@ -382,6 +383,8 @@
           item.jenisSuratCustom,
           d.tugasNama,
           d.acaraTempat,
+          d.pinjamKegiatan,
+          d.pinjamBarang,
           s.nama,
           s.nisn,
           s.nis,
@@ -538,7 +541,12 @@
     const isMutasi = cat === 'mutasi_keluar';
     const jenisKeluar = $('field-jenis-keluar').value || 'Pemberitahuan / Edaran';
     const isStudent = isStudentRequiredForForm(cat, jenisKeluar);
-    const isEvent = isKeluar && ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas'].includes(jenisKeluar);
+    const isPinjamGedung = isKeluar && jenisKeluar === 'Peminjaman Gedung / Fasilitas';
+    const isPinjamBarang = isKeluar && jenisKeluar === 'Peminjaman Barang / Alat';
+    const isPinjam = isPinjamGedung || isPinjamBarang;
+    const isEvent =
+      isKeluar &&
+      ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas', 'Peminjaman Gedung / Fasilitas', 'Peminjaman Barang / Alat'].includes(jenisKeluar);
     const isTugas = isKeluar && jenisKeluar === 'Surat Tugas';
 
     $('wrap-jenis-keluar').style.display = isKeluar ? 'flex' : 'none';
@@ -571,9 +579,42 @@
     document.querySelectorAll('.event-only').forEach((el) => {
       el.style.display = isEvent ? (el.classList.contains('form-section-title') ? 'block' : 'flex') : 'none';
     });
+    document.querySelectorAll('.pinjam-only').forEach((el) => {
+      el.style.display = isPinjam ? 'flex' : 'none';
+    });
+    document.querySelectorAll('.barang-only').forEach((el) => {
+      el.style.display = isPinjamBarang ? 'flex' : 'none';
+    });
     document.querySelectorAll('.tugas-only').forEach((el) => {
       el.style.display = isTugas ? 'flex' : 'none';
     });
+
+    if ($('event-section-heading')) {
+      $('event-section-heading').textContent = isPinjamGedung
+        ? 'Rincian Peminjaman Gedung / Fasilitas (Tampil di Surat Cetak)'
+        : isPinjamBarang
+        ? 'Rincian Peminjaman Barang / Alat (Tampil di Tabel Surat Cetak)'
+        : 'Rincian Pelaksanaan / Penugasan (Otomatis Tampil di Surat Cetak)';
+    }
+    if ($('label-acara-hari')) {
+      $('label-acara-hari').textContent = isPinjamBarang ? 'Tanggal Peminjaman' : 'Hari, Tanggal Pelaksanaan';
+    }
+    if ($('label-acara-waktu')) {
+      $('label-acara-waktu').textContent = isPinjamBarang ? 'Tanggal Pengembalian' : 'Waktu / Pukul';
+      $('field-acara-waktu').placeholder = isPinjamBarang
+        ? 'Contoh: Minggu, 15 Juni 2027'
+        : 'Contoh: 08.00 WIB s.d. selesai';
+    }
+    if ($('label-acara-tempat')) {
+      $('label-acara-tempat').textContent = isPinjamGedung
+        ? 'Gedung / Fasilitas yang Dipinjam'
+        : isPinjamBarang
+        ? 'Lokasi Penggunaan Barang'
+        : 'Tempat Pelaksanaan';
+      $('field-acara-tempat').placeholder = isPinjamGedung
+        ? 'Contoh: Gedung Islamic Center Kraksaan / Aula Dinas Pendidikan'
+        : 'Contoh: Halaman / Aula SD Namira Kraksaan';
+    }
     document.querySelectorAll('.student-only').forEach((el) => {
       el.style.display = isStudent ? (el.classList.contains('form-section-title') ? 'block' : 'flex') : 'none';
     });
@@ -673,6 +714,8 @@
       $('field-isi-ringkas').value = existingLetter.isiRingkas || '';
 
       const d = existingLetter.detailKeluar || {};
+      if ($('field-pinjam-kegiatan')) $('field-pinjam-kegiatan').value = d.pinjamKegiatan || '';
+      if ($('field-pinjam-barang')) $('field-pinjam-barang').value = d.pinjamBarang || '';
       $('field-tugas-nama').value = d.tugasNama || '';
       $('field-tugas-jabatan').value = d.tugasJabatan || '';
       $('field-acara-hari').value = d.acaraHari || '';
@@ -838,10 +881,13 @@
         : '';
     const isStudent = isStudentRequiredForForm(kategori, jenisSurat);
     const hasEventDetails =
-      kategori === 'surat_keluar' && ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas'].includes(jenisSurat);
+      kategori === 'surat_keluar' &&
+      ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas', 'Peminjaman Gedung / Fasilitas', 'Peminjaman Barang / Alat'].includes(jenisSurat);
 
     const detailKeluar = hasEventDetails
       ? {
+          pinjamKegiatan: $('field-pinjam-kegiatan') ? $('field-pinjam-kegiatan').value.trim() : '',
+          pinjamBarang: $('field-pinjam-barang') ? $('field-pinjam-barang').value.trim() : '',
           tugasNama: $('field-tugas-nama').value.trim(),
           tugasJabatan: $('field-tugas-jabatan').value.trim(),
           acaraHari: $('field-acara-hari').value.trim(),
@@ -929,11 +975,40 @@
   }
 
   /* ======================== PRINT & ATTACHMENT VIEWERS ======================== */
+  function applyPaperSizeUI(size) {
+    const chosen = size === 'F4' ? 'F4' : 'A4';
+    state.paperSize = chosen;
+    localStorage.setItem('sd_namira_paper_size', chosen);
+
+    document.querySelectorAll('#paper-size-selector .paper-size-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.paper === chosen);
+    });
+    if ($('print-btn-paper-label')) {
+      $('print-btn-paper-label').textContent = chosen;
+    }
+
+    const previewPaper = document.querySelector('#preview-paper-container .official-paper');
+    if (previewPaper) {
+      previewPaper.classList.toggle('paper-f4', chosen === 'F4');
+    }
+
+    // Update dynamic @page size rule for browser print dialog
+    let styleEl = document.getElementById('dynamic-page-size');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'dynamic-page-size';
+      document.head.appendChild(styleEl);
+    }
+    const pageDim = chosen === 'F4' ? '215mm 330mm' : '210mm 297mm';
+    styleEl.textContent = `@media print { @page { size: ${pageDim}; margin: 14mm 16mm 16mm 18mm; } }`;
+  }
+
   function openPrintPreview(letter) {
     const html = ArsipTemplates.buildOfficialLetterHTML(letter, state.settings);
     state.currentPrintHtml = html;
     $('modal-preview-title').textContent = `Pratinjau Cetak — ${letter.nomor}`;
     $('preview-paper-container').innerHTML = html;
+    applyPaperSizeUI(state.paperSize);
     openModal('modal-preview');
   }
 
@@ -942,13 +1017,29 @@
     state.currentPrintHtml = html;
     $('modal-preview-title').textContent = titleLabel;
     $('preview-paper-container').innerHTML = html;
+    applyPaperSizeUI(state.paperSize);
     openModal('modal-preview');
   }
 
   function executePrint() {
+    applyPaperSizeUI(state.paperSize);
     $('print-area').innerHTML = state.currentPrintHtml;
-    // Support Android WebView native PrintManager bridge
-    if (window.AndroidBridge && typeof window.AndroidBridge.printDocument === 'function') {
+    const printPaper = document.querySelector('#print-area .official-paper');
+    if (printPaper) {
+      printPaper.classList.toggle('paper-f4', state.paperSize === 'F4');
+    }
+    // Support Android WebView native PrintManager bridge with paper size
+    if (window.AndroidBridge && typeof window.AndroidBridge.printDocumentWithSize === 'function') {
+      try {
+        window.AndroidBridge.printDocumentWithSize(
+          $('modal-preview-title').textContent || 'Arsip SD Namira',
+          state.paperSize
+        );
+        return;
+      } catch (err) {
+        console.warn('AndroidBridge printWithSize fallback:', err);
+      }
+    } else if (window.AndroidBridge && typeof window.AndroidBridge.printDocument === 'function') {
       try {
         window.AndroidBridge.printDocument($('modal-preview-title').textContent || 'Arsip SD Namira');
         return;
@@ -1260,6 +1351,9 @@
     });
 
     // Print & Export buttons
+    document.querySelectorAll('#paper-size-selector .paper-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyPaperSizeUI(btn.dataset.paper));
+    });
     $('btn-do-print').addEventListener('click', executePrint);
     $('btn-print-agenda').addEventListener('click', () => {
       openAgendaPrintPreview(state.letters, 'BUKU AGENDA ARSIP SURAT — SD NAMIRA KRAKSAAN');

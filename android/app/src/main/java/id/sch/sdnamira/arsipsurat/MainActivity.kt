@@ -212,13 +212,24 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun printDocument(jobName: String) {
+            printDocumentWithSize(jobName, "A4")
+        }
+
+        @JavascriptInterface
+        fun printDocumentWithSize(jobName: String, paperSize: String) {
             runOnUiThread {
                 try {
                     val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
                     val safeName = if (jobName.isBlank()) "Surat SD Namira Kraksaan" else jobName
                     val adapter = webView.createPrintDocumentAdapter(safeName)
+                    val mediaSize = if (paperSize.equals("F4", ignoreCase = true)) {
+                        // Ukuran F4 / Folio Indonesia: 215mm x 330mm (8465 x 12992 mils)
+                        PrintAttributes.MediaSize("FOLIO_F4", "F4 / Folio (215x330 mm)", 8465, 12992)
+                    } else {
+                        PrintAttributes.MediaSize.ISO_A4
+                    }
                     val attributes = PrintAttributes.Builder()
-                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .setMediaSize(mediaSize)
                         .setResolution(PrintAttributes.Resolution("pdf", "pdf", 300, 300))
                         .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                         .build()

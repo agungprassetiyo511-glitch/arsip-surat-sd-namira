@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arsip-sd-namira-v1.5.0';
+const CACHE_NAME = 'arsip-sd-namira-v1.8.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,7 +10,8 @@ const ASSETS_TO_CACHE = [
   './js/sync.js',
   './js/templates.js',
   './js/app.js',
-  './assets/logo-sd-namira.svg'
+  './assets/logo-sd-namira.svg',
+  './assets/kop-sd-namira.png'
 ];
 
 self.addEventListener('install', (event) => {

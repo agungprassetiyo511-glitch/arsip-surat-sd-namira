@@ -364,6 +364,8 @@
               <option value="Keterangan Siswa Aktif">Keterangan Siswa Aktif</option>
               <option value="Keterangan Kelakuan Baik">Keterangan Kelakuan Baik</option>
               <option value="Permohonan">Permohonan</option>
+              <option value="Peminjaman Gedung / Fasilitas">Peminjaman Gedung / Fasilitas</option>
+              <option value="Peminjaman Barang / Alat">Peminjaman Barang / Alat</option>
               <option value="Surat Pengantar">Surat Pengantar</option>
               <option value="Surat Keputusan (SK)">Surat Keputusan (SK)</option>
               <option value="Surat Rekomendasi">Surat Rekomendasi</option>
@@ -606,7 +608,9 @@
                 <option value="Surat Tugas">Surat Tugas Guru / Pegawai (094)</option>
                 <option value="Keterangan Siswa Aktif">Surat Keterangan Siswa Aktif (421.2)</option>
                 <option value="Keterangan Kelakuan Baik">Surat Keterangan Kelakuan Baik (421.2)</option>
-                <option value="Permohonan">Surat Permohonan (421.2)</option>
+                <option value="Permohonan">Surat Permohonan Umum (421.2)</option>
+                <option value="Peminjaman Gedung / Fasilitas">Permohonan Peminjaman Gedung / Fasilitas (Wisuda, Pentas Seni)</option>
+                <option value="Peminjaman Barang / Alat">Permohonan Peminjaman Barang / Alat</option>
                 <option value="Surat Pengantar">Surat Pengantar Berkas (421.2)</option>
                 <option value="Surat Keputusan (SK)">Surat Keputusan / SK Sekolah (421.2/SK)</option>
                 <option value="Surat Rekomendasi">Surat Rekomendasi (421.2)</option>
@@ -667,9 +671,14 @@
               <input type="text" class="form-control" id="field-perihal" placeholder="Ringkasan perihal surat" required />
             </div>
 
-            <!-- ===== BAGIAN KHUSUS: DETAIL ACARA (UNDANGAN / PANGGILAN / TUGAS) ===== -->
-            <div class="form-section-title event-only" style="display:none;">
+            <!-- ===== BAGIAN KHUSUS: DETAIL ACARA / PEMINJAMAN / TUGAS ===== -->
+            <div class="form-section-title event-only" id="event-section-heading" style="display:none;">
               Rincian Pelaksanaan / Penugasan (Otomatis Tampil di Surat Cetak)
+            </div>
+
+            <div class="form-group full pinjam-only" style="display:none;">
+              <label>Nama Kegiatan</label>
+              <input type="text" class="form-control" id="field-pinjam-kegiatan" placeholder="Contoh: Wisuda Kelas VI &amp; Pentas Seni SD Namira Kraksaan" />
             </div>
 
             <div class="form-group tugas-only" style="display:none;">
@@ -683,18 +692,23 @@
             </div>
 
             <div class="form-group event-only" style="display:none;">
-              <label>Hari, Tanggal Pelaksanaan</label>
+              <label id="label-acara-hari">Hari, Tanggal Pelaksanaan</label>
               <input type="text" class="form-control" id="field-acara-hari" placeholder="Contoh: Sabtu, 10 Januari 2027" />
             </div>
 
             <div class="form-group event-only" style="display:none;">
-              <label>Waktu / Pukul</label>
+              <label id="label-acara-waktu">Waktu / Pukul</label>
               <input type="text" class="form-control" id="field-acara-waktu" placeholder="Contoh: 08.00 WIB s.d. selesai" />
             </div>
 
             <div class="form-group full event-only" style="display:none;">
-              <label>Tempat Pelaksanaan</label>
+              <label id="label-acara-tempat">Tempat Pelaksanaan</label>
               <input type="text" class="form-control" id="field-acara-tempat" placeholder="Contoh: Aula SD Namira Kraksaan" />
+            </div>
+
+            <div class="form-group full barang-only" style="display:none;">
+              <label>Daftar Barang / Alat yang Dipinjam (1 item per baris, format: Nama Barang - Jumlah)</label>
+              <textarea class="form-control" id="field-pinjam-barang" placeholder="Contoh:&#10;Sound System Lengkap - 1 Set&#10;Tenda Terop - 2 Unit&#10;Kursi Lipat - 100 Buah&#10;LCD Proyektor - 1 Unit"></textarea>
             </div>
 
             <!-- ===== BAGIAN KHUSUS: PENERIMAAN SISWA & MUTASI KELUAR ===== -->
@@ -831,11 +845,18 @@
         <button class="btn btn-ghost btn-icon" data-close-modal="modal-preview" aria-label="Tutup">&times;</button>
       </div>
       <div class="modal-body">
+        <div class="paper-size-bar">
+          <span class="paper-size-label">Ukuran Kertas Cetak:</span>
+          <div class="paper-size-group" id="paper-size-selector">
+            <button type="button" class="paper-size-btn active" data-paper="A4">A4 (210 × 297 mm)</button>
+            <button type="button" class="paper-size-btn" data-paper="F4">F4 / Folio (215 × 330 mm)</button>
+          </div>
+        </div>
         <div class="paper-stage" id="preview-paper-container"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" data-close-modal="modal-preview">Tutup</button>
-        <button type="button" class="btn btn-primary" id="btn-do-print">Cetak / Simpan PDF</button>
+        <button type="button" class="btn btn-primary" id="btn-do-print">Cetak / Simpan PDF (<span id="print-btn-paper-label">A4</span>)</button>
       </div>
     </div>
   </div>

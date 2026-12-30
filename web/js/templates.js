@@ -28,46 +28,11 @@
   }
 
   function renderKopSurat(settings) {
-    // Jika admin mengunggah gambar banner Kop Surat penuh (PNG/JPG), langsung tampilkan gambar tersebut
-    if (settings.kopImageDataUrl) {
-      return `<img class="kop-full-banner" src="${settings.kopImageDataUrl}" alt="Kop Surat SD Namira Kraksaan" />`;
-    }
-
-    const logoSrc = settings.logoDataUrl || './assets/logo-sd-namira.svg';
-    const akreditasi = settings.akreditasi || 'AKREDITASI A';
-    const nssNpsn = [
-      settings.nss ? `NSS. ${esc(settings.nss)}` : '',
-      settings.npsn ? `NPSN. ${esc(settings.npsn)}` : ''
-    ]
-      .filter(Boolean)
-      .join(' / ');
-
-    const phonePart = settings.phone ? `Telp: ${esc(settings.phone)}` : '';
-    const emailPart = settings.email
-      ? `e-mail: <span class="kop-email">${esc(settings.email)}</span>`
-      : '';
-    const contactLine = [phonePart, emailPart].filter(Boolean).join(', ');
-
+    // Gunakan gambar Kop Surat resmi asli SD Namira Kraksaan (100% sama persis)
+    const kopSrc = settings.kopImageDataUrl || './assets/kop-sd-namira.png';
     return `
-      <div class="kop-namira-wrap">
-        <div class="kop-ribbon top"></div>
-        <div class="kop-surat">
-          <img class="kop-logo" src="${logoSrc}" alt="Logo Sekolah Dasar Namira" />
-          <div class="kop-text">
-            <div class="kop-wordmark">namira school</div>
-            <div class="kop-sub-row">
-              <span class="kop-sub-line"></span>
-              <span class="kop-sub-label">sekolah dasar</span>
-              <span class="kop-sub-line"></span>
-            </div>
-            ${akreditasi ? `<div class="kop-akreditasi">${esc(akreditasi)}</div>` : ''}
-            ${nssNpsn ? `<div class="kop-nss-npsn">${nssNpsn}</div>` : ''}
-            <div class="kop-meta">${esc(settings.address || 'Jl. Raya Panglima Sudirman No. 170 Kraksaan - Kab. Probolinggo 67282, Jawa Timur, Indonesia')}</div>
-            ${contactLine ? `<div class="kop-meta">${contactLine}</div>` : ''}
-          </div>
-        </div>
-        <div class="kop-ribbon bottom"></div>
-        <div class="kop-double-rule"></div>
+      <div class="kop-banner-wrap">
+        <img class="kop-full-banner" src="${kopSrc}" alt="Kop Surat Resmi SD Namira Kraksaan" />
       </div>
     `;
   }
@@ -282,7 +247,141 @@
       `;
     }
 
-    // 4. Format Umum / Undangan / Panggilan Orang Tua / Edaran / Permohonan / Pengantar / Rekomendasi
+    // 4. Format PERMOHONAN PEMINJAMAN GEDUNG / FASILITAS
+    if (jenis === 'Peminjaman Gedung / Fasilitas') {
+      const kegiatan = d.pinjamKegiatan || letter.perihal || 'Kegiatan Sekolah';
+      return `
+        <div class="official-paper">
+          ${renderKopSurat(settings)}
+
+          <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+            <tr>
+              <td style="width:58%;vertical-align:top;">
+                <table style="border-collapse:collapse;">
+                  <tr><td style="width:80px;">Nomor</td><td style="width:12px;">:</td><td>${esc(letter.nomor)}</td></tr>
+                  <tr><td>Sifat</td><td>:</td><td>${esc(letter.sifat || 'Penting')}</td></tr>
+                  <tr><td>Perihal</td><td>:</td><td><strong>${esc(letter.perihal)}</strong></td></tr>
+                </table>
+              </td>
+              <td style="width:42%;vertical-align:top;text-align:right;">
+                ${esc(settings.city || 'Kraksaan')}, ${esc(formatDateID(letter.tanggal))}
+              </td>
+            </tr>
+          </table>
+
+          <div style="margin-bottom:16px;">
+            <div>Kepada Yth.</div>
+            <div><strong>${esc(letter.asalTujuan || '-')}</strong></div>
+            <div>di Tempat</div>
+          </div>
+
+          <div class="surat-body">
+            <p><em>Assalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+            <p>Dengan hormat, sehubungan dengan akan diselenggarakannya kegiatan <strong>${esc(kegiatan)}</strong> oleh ${esc(schoolName)}, bersama ini kami mengajukan permohonan izin peminjaman gedung/fasilitas yang Bapak/Ibu kelola, dengan rincian pelaksanaan sebagai berikut:</p>
+
+            <table class="biodata-table">
+              <tr><td>Nama Kegiatan</td><td>:</td><td><strong>${esc(kegiatan)}</strong></td></tr>
+              <tr><td>Hari, Tanggal</td><td>:</td><td>${esc(d.acaraHari || formatDateID(letter.tanggal))}</td></tr>
+              <tr><td>Waktu</td><td>:</td><td>${esc(d.acaraWaktu || '07.00 WIB s.d. selesai')}</td></tr>
+              <tr><td>Gedung / Fasilitas</td><td>:</td><td><strong>${esc(d.acaraTempat || '-')}</strong></td></tr>
+            </table>
+
+            ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
+            <p>Selama menggunakan gedung/fasilitas tersebut, kami berkomitmen untuk menjaga kebersihan, keamanan, ketertiban, serta merawat seluruh sarana yang dipinjam dengan penuh tanggung jawab.</p>
+            <p>Demikian surat permohonan peminjaman gedung/fasilitas ini kami sampaikan. Atas perhatian, izin, dan kerja sama Bapak/Ibu kami ucapkan terima kasih.</p>
+            <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+          </div>
+
+          ${renderSignatureBlock(settings, letter.tanggal)}
+        </div>
+      `;
+    }
+
+    // 5. Format PERMOHONAN PEMINJAMAN BARANG / ALAT
+    if (jenis === 'Peminjaman Barang / Alat') {
+      const kegiatan = d.pinjamKegiatan || letter.perihal || 'Kegiatan Sekolah';
+      const rawItems = String(d.pinjamBarang || '')
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      const itemsTableRows = rawItems.length
+        ? rawItems
+            .map((line, i) => {
+              const parts = line.split(/\s*(?:—|–|-|:)\s*/);
+              const namaBarang = parts[0] || line;
+              const jumlahKet = parts.slice(1).join(' - ') || '1 Unit / Secukupnya';
+              return `
+                <tr>
+                  <td style="text-align:center;">${i + 1}</td>
+                  <td>${esc(namaBarang)}</td>
+                  <td style="text-align:center;">${esc(jumlahKet)}</td>
+                </tr>
+              `;
+            })
+            .join('')
+        : '<tr><td style="text-align:center;">1</td><td>Perlengkapan kegiatan sesuai keterangan surat</td><td style="text-align:center;">Secukupnya</td></tr>';
+
+      return `
+        <div class="official-paper">
+          ${renderKopSurat(settings)}
+
+          <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+            <tr>
+              <td style="width:58%;vertical-align:top;">
+                <table style="border-collapse:collapse;">
+                  <tr><td style="width:80px;">Nomor</td><td style="width:12px;">:</td><td>${esc(letter.nomor)}</td></tr>
+                  <tr><td>Sifat</td><td>:</td><td>${esc(letter.sifat || 'Penting')}</td></tr>
+                  <tr><td>Perihal</td><td>:</td><td><strong>${esc(letter.perihal)}</strong></td></tr>
+                </table>
+              </td>
+              <td style="width:42%;vertical-align:top;text-align:right;">
+                ${esc(settings.city || 'Kraksaan')}, ${esc(formatDateID(letter.tanggal))}
+              </td>
+            </tr>
+          </table>
+
+          <div style="margin-bottom:16px;">
+            <div>Kepada Yth.</div>
+            <div><strong>${esc(letter.asalTujuan || '-')}</strong></div>
+            <div>di Tempat</div>
+          </div>
+
+          <div class="surat-body">
+            <p><em>Assalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+            <p>Dengan hormat, dalam rangka mendukung kelancaran kegiatan <strong>${esc(kegiatan)}</strong> di ${esc(schoolName)}, kami mengajukan permohonan peminjaman barang/perlengkapan dengan rincian sebagai berikut:</p>
+
+            <table class="biodata-table">
+              <tr><td>Nama Kegiatan</td><td>:</td><td><strong>${esc(kegiatan)}</strong></td></tr>
+              <tr><td>Tanggal Peminjaman</td><td>:</td><td>${esc(d.acaraHari || formatDateID(letter.tanggal))}</td></tr>
+              <tr><td>Tanggal Pengembalian</td><td>:</td><td>${esc(d.acaraWaktu || 'Setelah kegiatan selesai')}</td></tr>
+              <tr><td>Lokasi Penggunaan</td><td>:</td><td>${esc(d.acaraTempat || schoolName)}</td></tr>
+            </table>
+
+            <p style="margin-bottom:6px;">Adapun daftar barang/alat yang kami ajukan untuk dipinjam adalah:</p>
+            <table class="agenda-print-table" style="font-size:10.5pt;margin-top:4px;margin-bottom:12px;">
+              <thead>
+                <tr>
+                  <th style="width:38px;">No</th>
+                  <th>Nama Barang / Perlengkapan</th>
+                  <th style="width:160px;">Jumlah / Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>${itemsTableRows}</tbody>
+            </table>
+
+            ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
+            <p>Kami bertanggung jawab penuh untuk menjaga dan mengembalikan seluruh barang/alat tersebut dalam keadaan baik dan lengkap sesuai jadwal pengembalian.</p>
+            <p>Demikian surat permohonan peminjaman barang ini kami sampaikan. Atas bantuan dan kerja sama Bapak/Ibu kami ucapkan terima kasih.</p>
+            <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+          </div>
+
+          ${renderSignatureBlock(settings, letter.tanggal)}
+        </div>
+      `;
+    }
+
+    // 6. Format Umum / Undangan / Panggilan Orang Tua / Edaran / Permohonan / Pengantar / Rekomendasi
     const paragraphs = String(letter.isiRingkas || 'Demikian surat ini kami sampaikan, atas perhatian dan kerja sama Bapak/Ibu kami ucapkan terima kasih.')
       .split(/\n+/)
       .filter((p) => p.trim())
