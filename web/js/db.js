@@ -32,8 +32,8 @@
     phone: '(0335) 840 1731/ 0822-2881-2015',
     email: 'sekolahdasarnamira@gmail.com',
     website: '',
-    principalName: 'Kepala Sekolah SD Namira Kraksaan, S.Pd.',
-    principalNip: '-',
+    principalName: 'ASTUTIK, S.Pd.I',
+    principalNip: '3180201380',
     logoDataUrl: '',
     ttdDataUrl: '',
     kopImageDataUrl: '',
@@ -322,6 +322,10 @@
           merged.address = DEFAULT_SETTINGS.address;
           merged.phone = DEFAULT_SETTINGS.phone;
           merged.email = DEFAULT_SETTINGS.email;
+        }
+        if (!stored.principalName || stored.principalName === 'Kepala Sekolah SD Namira Kraksaan, S.Pd.') {
+          merged.principalName = DEFAULT_SETTINGS.principalName;
+          merged.principalNip = DEFAULT_SETTINGS.principalNip;
         }
         resolve(merged);
       };

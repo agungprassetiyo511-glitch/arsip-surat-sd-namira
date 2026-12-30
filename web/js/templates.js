@@ -45,7 +45,7 @@
       : '';
     const nipLine =
       settings.principalNip && settings.principalNip !== '-'
-        ? `<div>NIP/NIY. ${esc(settings.principalNip)}</div>`
+        ? `<div>NIY. ${esc(settings.principalNip)}</div>`
         : '';
 
     return `

@@ -1,10 +1,9 @@
 /**
  * ocr.js — Pembaca Otomatis Scan Surat (Foto via Tesseract.js & PDF via PDF.js)
- * Dioptimalkan khusus untuk format surat resmi SD Namira Kraksaan & Dinas Pendidikan:
- * - Rekonstruksi baris PDF akurat per koordinat (X, Y) + perbaikan spasi kerning (201 8 -> 2018)
- * - Memisahkan blok Kepala Sekolah ("Yang bertanda tangan") dari blok Biodata Siswa ("menerangkan bahwa")
- * - Mendukung label "Nama Ibu Kandung", "Nama Ayah", "NISN", "NIS", "Pindah ke", dll.
- * - Pemotong batas label otomatis agar kalimat berikutnya ("Selama menjadi siswa/siswi...") tidak ikut masuk!
+ * Disesuaikan 100% dengan format surat resmi SD Namira Kraksaan:
+ * - Memprioritaskan Halaman 1 agar template kosong halaman 2/3 (".......") tidak mengganggu
+ * - Mendukung tabel Word/PDF (| Nama Siswa | : | ... |), "Kelas Terakhir", "Tahun Ajaran: 2026 - 2027",
+ *   "Nama Ibu Kandung", "Alasan Pindah", "Sekolah Tujuan", dan tanggal pindah di kalimat paragraf
  */
 (function (global) {
   const MONTHS_MAP = {
@@ -22,9 +21,8 @@
     desember: '12', des: '12', dec: '12'
   };
 
-  // Daftar label/kalimat pemotong agar isi satu kolom tidak "bocor" ke kolom berikutnya
   const STOP_BEFORE_REGEX =
-    /\s+(?:(?:\d+\.\s*)?(?:Nama\s+(?:Lengkap|Siswa|Peserta\s+Didik|Ibu\s+Kandung|Ayah(?:\s+Kandung)?|Orang\s*Tua|Wali)|Orang\s*Tua(?:\s*\/\s*Wali)?|Tempat\s*,?\s*(?:dan\s+)?T(?:ang)?g(?:a)?l\s+Lahir|TTL|Jenis\s+Kelamin|Agama|NISN|NIS\b|Nomor\s+Induk|No\.?\s*Induk|Kelas\b|Tingkat\b|Tahun\s+Pelajaran|Alamat\b|Asal\s+(?:TK|Sekolah)|Sekolah\s+Asal|Pindah\s+ke|Mutasi\s+ke|Sekolah\s+Tujuan|Alasan\b|Sebab\s+Pindah|Terhitung\s+Mulai|Tanggal\s+(?:Efektif\s+)?Pindah)|Selama\s+menjadi|Demikian\s+surat|Demikian\s+keterangan|Bersama\s+surat|Dengan\s+ini\s+menerangkan|Sesuai\s+dengan|Yang\s+bertanda\s+tangan|Mengetahui|Kepala\s+(?:SD|Sekolah)|Kraksaan\s*,)\b.*$/i;
+    /\s+(?:(?:\d+\.\s*)?(?:Nama\s+(?:Lengkap|Siswa|Peserta\s+Didik|Ibu\s+Kandung|Ayah(?:\s+Kandung)?|Orang\s*Tua|Wali)|Orang\s*Tua(?:\s*\/\s*Wali)?|Tempat\s*,?\s*(?:dan\s+)?T(?:ang)?g(?:a)?l\s+Lahir|TTL|Jenis\s+Kelamin|Agama|NISN|NIS\b|Nomor\s+Induk|No\.?\s*Induk|Kelas\s+Terakhir|Kelas\b|Tingkat\b|Tahun\s+(?:Ajaran|Pelajaran)|Alamat\b|Asal\s+(?:TK|Sekolah)|Sekolah\s+Asal|Pindah\s+ke|Mutasi\s+ke|Sekolah\s+Tujuan|Alasan\b|Sebab\s+Pindah|Terhitung\s+Mulai|Tanggal\s+(?:Efektif\s+)?Pindah)|Benar\s+merupakan|Selama\s+menjadi|Demikian\s+surat|Demikian\s+keterangan|Bersama\s+surat|Dengan\s+ini\s+menerangkan|Sesuai\s+dengan|Yang\s+bertanda\s+tangan|Mengetahui|Kepala\s+(?:SD|Sekolah))\b.*$/i;
 
   let tesseractPromise = null;
   let pdfjsPromise = null;
@@ -81,7 +79,6 @@
   }
 
   function fixSplitDigits(str) {
-    // Perbaiki tahun/angka terpecah karena kerning PDF (mis. "201 8" -> "2018", "20 26" -> "2026")
     return String(str || '')
       .replace(/\b(19|20)(\d)\s+(\d)\b/g, '$1$2$3')
       .replace(/\b(19|20)\s+(\d{2})\b/g, '$1$2')
@@ -98,7 +95,6 @@
       const w = item.width || 0;
       const h = Math.abs(item.transform ? item.transform[3] : 10) || 10;
 
-      // Toleransi Y ketat (~2.5pt) agar baris tabel berdekatan tidak tergabung
       let row = rows.find((r) => Math.abs(r.y - y) <= Math.max(2.5, h * 0.3));
       if (!row) {
         row = { y, items: [] };
@@ -131,29 +127,30 @@
   }
 
   async function extractTextFromPdf(file, onProgress) {
-    if (onProgress) onProgress('Membaca struktur baris dokumen PDF...');
+    if (onProgress) onProgress('Membaca struktur baris halaman 1 PDF...');
     const pdfjsLib = await ensurePdfJs();
     const buffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
 
-    let fullText = '';
-    const pagesToRead = Math.min(pdf.numPages, 2);
-    for (let p = 1; p <= pagesToRead; p++) {
-      const page = await pdf.getPage(p);
-      const tc = await page.getTextContent();
-      const pageLines = reconstructPdfLines(tc.items || []);
-      if (pageLines) fullText += pageLines + '\n';
+    // Baca Halaman 1 dulu agar lembar lampiran kosong di halaman 2/3 (seperti form kosong sekolah tujuan) tidak menimpa data!
+    const page1 = await pdf.getPage(1);
+    const tc1 = await page1.getTextContent();
+    let fullText = reconstructPdfLines(tc1.items || []);
+
+    if (fullText.trim().length < 40 && pdf.numPages > 1) {
+      const page2 = await pdf.getPage(2);
+      const tc2 = await page2.getTextContent();
+      fullText += '\n' + reconstructPdfLines(tc2.items || []);
     }
 
     if (fullText.trim().length < 30) {
       if (onProgress) onProgress('PDF berupa gambar scan — menjalankan OCR halaman 1...');
-      const page = await pdf.getPage(1);
-      const viewport = page.getViewport({ scale: 2.2 });
+      const viewport = page1.getViewport({ scale: 2.2 });
       const canvas = document.createElement('canvas');
       canvas.width = viewport.width;
       canvas.height = viewport.height;
       const ctx = canvas.getContext('2d');
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      await page1.render({ canvasContext: ctx, viewport }).promise;
       const imgDataUrl = canvas.toDataURL('image/png');
       fullText = await extractTextFromImage(imgDataUrl, onProgress);
     }
@@ -195,24 +192,31 @@
     return '';
   }
 
+  function isPlaceholderDots(str) {
+    const s = String(str || '').trim();
+    return !s || /^[._…\-\s()\/]+$/.test(s);
+  }
+
   function cleanValue(str) {
     let v = fixSplitDigits(String(str || ''))
+      .replace(/\|/g, ' ')
       .replace(/^[\s:.;\-–—]+/, '')
       .replace(STOP_BEFORE_REGEX, '')
       .replace(/\s*-\s*/g, (m, offset, full) => {
-        // Rapikan "Al - Irsyad" -> "Al-Irsyad"
         const prev = full[offset - 1] || '';
         const next = full[offset + m.length] || '';
         if (/[A-Za-z]/.test(prev) && /[A-Za-z]/.test(next)) return '-';
         return m;
       })
+      .replace(/\bSD\s+S\./gi, 'SDS.')
       .replace(/\s+/g, ' ')
       .trim();
-    return v;
+    return isPlaceholderDots(v) ? '' : v;
   }
 
   function cleanLetterNumber(raw) {
     let n = fixSplitDigits(String(raw || ''))
+      .replace(/\|/g, ' ')
       .replace(/^[\s:.;\-–—]+/, '')
       .replace(/\s+(Yang\s+bertanda|Dengan\s+ini|Lampiran|Sifat|Perihal|Hal|Kepada|Tanggal|Kraksaan|Probolinggo).*$/i, '');
     const upToYear = n.match(/^(.+?20\d{2})\b/);
@@ -220,7 +224,8 @@
     n = n.replace(/\s*\/\s*/g, '/');
     n = n.replace(/(\d)\s+(?=\d)/g, '$1');
     n = n.replace(/\b([IVX])\s+([IVX]+)\b/g, '$1$2');
-    return n.trim();
+    n = n.trim();
+    return isPlaceholderDots(n) ? '' : n;
   }
 
   function normalizeKelas(raw) {
@@ -243,12 +248,12 @@
     return '';
   }
 
-  /**
-   * Cari nilai berdasarkan pola label (mendukung awalan nomor "1. ", "a. ", "- ")
-   * dan otomatis memotong sebelum label/kalimat berikutnya!
-   */
   function extractField(lines, text, labelPattern) {
-    const lineRegex = new RegExp(`^(?:(?:\\d+|[a-z])[.)]\\s*|[-•]\\s*)?${labelPattern}\\s*[:;.]\\s*(.*)$`, 'i');
+    // Mendukung format biasa maupun tabel pipe "| Nama Siswa | : | Nilai |"
+    const lineRegex = new RegExp(
+      `^[\\|\\s]*(?:(?:\\d+|[a-z])[.)]\\s*|[-•]\\s*)?${labelPattern}[\\|\\s]*[:;.][\\|\\s]*(.*)$`,
+      'i'
+    );
     for (let i = 0; i < lines.length; i++) {
       const m = lines[i].match(lineRegex);
       if (m) {
@@ -260,16 +265,30 @@
       }
     }
 
-    // Fallback: cari di tengah baris (jika 2 field sempat berada dalam 1 baris yang sama)
-    const inlineRegex = new RegExp(`(?:^|\\s)(?:(?:\\d+|[a-z])[.)]\\s*)?${labelPattern}\\s*[:;.]\\s*([^\\n]+)`, 'i');
+    const inlineRegex = new RegExp(
+      `(?:^|[\\s|])(?:(?:\\d+|[a-z])[.)]\\s*)?${labelPattern}[\\|\\s]*[:;.][\\|\\s]*([^\\n]+)`,
+      'i'
+    );
     const mInline = text.match(inlineRegex);
     return mInline ? cleanValue(mInline[1] || '') : '';
   }
 
   function parseLetterText(rawText) {
-    const normalized = fixSplitDigits(String(rawText || '').replace(/\r/g, ''));
-    const lines = normalized.split('\n').map((l) => l.trim()).filter(Boolean);
-    const lower = normalized.toLowerCase();
+    const normalizedFull = fixSplitDigits(String(rawText || '').replace(/\r/g, ''));
+
+    // Jika teks gabungan memiliki halaman 2/3 template kosong ("SURAT KETERANGAN PENERIMAAN SISWA PINDAHAN" dengan titik-titik),
+    // potong hanya mengambil surat utama di halaman 1 agar field kosong halaman 2/3 tidak ikut terbaca!
+    let mainText = normalizedFull;
+    const secondFormIdx = normalizedFull.search(/\n\.{8,}\s*\n\s*\(Nama\s+Sekolah\s+Tujuan\)/i);
+    if (secondFormIdx > 120) {
+      mainText = normalizedFull.slice(0, secondFormIdx).trim();
+    }
+
+    const lines = mainText
+      .split('\n')
+      .map((l) => l.replace(/^\|\s*|\s*\|$/g, '').trim())
+      .filter(Boolean);
+    const lower = mainText.toLowerCase();
 
     // 1. Deteksi Surat Keluar (dari SD Namira) vs Surat Masuk (dari Instansi Luar)
     const headerChunk = lines.slice(0, 10).join(' ').toLowerCase();
@@ -278,7 +297,7 @@
       headerChunk.includes('69943849') ||
       headerChunk.includes('102052915046') ||
       headerChunk.includes('sekolahdasarnamira') ||
-      /kepala\s+(?:sd|sekolah\s+dasar)\s+namira/i.test(normalized);
+      /kepala\s+(?:sd|sekolah\s+dasar)\s+namira/i.test(mainText);
 
     let kategori = isFromNamira ? 'surat_keluar' : 'surat_masuk';
     let jenisSurat = 'Pemberitahuan / Edaran';
@@ -315,7 +334,7 @@
       }
     }
 
-    // 2. Ekstrak Nomor Surat
+    // 2. Nomor Surat
     let nomor = '';
     const nomorLine = lines.find((l) => /^(?:Nomor|No\.?)\s*[:;.]/i.test(l));
     if (nomorLine) {
@@ -324,33 +343,35 @@
     }
     if (!nomor) {
       const mAny =
-        normalized.match(/(?:Nomor|No\.?)\s*[:;.]\s*([A-Za-z0-9\/\.\-_ ]{4,60})/i) ||
-        normalized.match(/\b(\d{2,3}(?:\.\d+)?\s*\/\s*\d[\d\s]{0,5}\s*\/[A-Za-z0-9.\-_\/\s]{4,35}20\d{2})\b/);
+        mainText.match(/(?:Nomor|No\.?)\s*[:;.]\s*([A-Za-z0-9\/\.\-_ ]{4,60})/i) ||
+        mainText.match(/\b(\d{2,3}(?:\.\d+)?\s*\/\s*\d[\d\s]{0,5}\s*\/[A-Za-z0-9.\-_\/\s]{4,35}20\d{2})\b/);
       if (mAny) nomor = cleanLetterNumber(mAny[1]);
     }
 
     // 3. Tanggal & Sifat
-    const tanggal = parseIndonesianDate(normalized);
+    const tanggal = parseIndonesianDate(mainText);
     let sifat = 'Biasa';
-    const sifatMatch = normalized.match(/Sifat\s*[:;.]\s*(Biasa|Penting|Segera|Rahasia)/i);
+    const sifatMatch = mainText.match(/Sifat\s*[:;.]\s*(Biasa|Penting|Segera|Rahasia)/i);
     if (sifatMatch) {
       const s = sifatMatch[1].toLowerCase();
       sifat = s.charAt(0).toUpperCase() + s.slice(1);
     }
 
-    // 4. Pisahkan blok biodata siswa (setelah "menerangkan bahwa" / "peserta didik di bawah ini")
-    //    supaya "Nama : Kepala Sekolah" di bagian atas surat tidak tertukar dengan Nama Siswa!
-    let bioText = normalized;
+    // 4. Blok Biodata Siswa (setelah "menerangkan bahwa")
+    let bioText = mainText;
     let bioLines = lines;
-    const markerIdx = normalized.search(/menerangkan(?:\s+dengan\s+sesungguhnya)?\s+bahwa|peserta\s+didik\s+di\s+bawah\s+ini|siswa\s+di\s+bawah\s+ini/i);
+    const markerIdx = mainText.search(/menerangkan(?:\s+dengan\s+sesungguhnya)?\s+bahwa|peserta\s+didik\s+di\s+bawah\s+ini|siswa\s+di\s+bawah\s+ini/i);
     if (markerIdx >= 0) {
-      bioText = normalized.slice(markerIdx);
-      bioLines = bioText.split('\n').map((l) => l.trim()).filter(Boolean);
+      bioText = mainText.slice(markerIdx);
+      bioLines = bioText
+        .split('\n')
+        .map((l) => l.replace(/^\|\s*|\s*\|$/g, '').trim())
+        .filter(Boolean);
     }
 
     const namaSiswa =
       extractField(bioLines, bioText, '(?:Nama\\s+Lengkap|Nama\\s+Siswa|Nama\\s+Peserta\\s+Didik|Nama\\s+Anak|Nama)') ||
-      extractField(lines, normalized, '(?:Nama\\s+Lengkap|Nama\\s+Siswa|Nama\\s+Peserta\\s+Didik)');
+      extractField(lines, mainText, '(?:Nama\\s+Lengkap|Nama\\s+Siswa|Nama\\s+Peserta\\s+Didik)');
 
     const jk = normalizeGender(extractField(bioLines, bioText, 'Jenis\\s+Kelamin'));
     const ttl = extractField(bioLines, bioText, '(?:Tempat\\s*,?\\s*(?:dan\\s+|\\/)?T(?:ang)?g(?:a)?l\\.?\\s+Lahir|TTL)');
@@ -364,17 +385,26 @@
       if (!nis && splitIds[1]) nis = splitIds[1];
     }
     if (!nisn) {
-      const mNisn = bioText.match(/NISN\s*[:;.]?\s*([\d\s]{8,14})/i);
+      const mNisn = bioText.match(/NISN[\s|:;.]*([\d\s]{8,14})/i);
       if (mNisn) nisn = mNisn[1].replace(/\s+/g, '');
     }
 
     const kelas = normalizeKelas(
-      extractField(bioLines, bioText, '(?:Kelas(?:\\s*\\/\\s*Tahun\\s+Pelajaran)?|Diterima\\s+di\\s+Kelas|Tingkat\\s*\\/\\s*Kelas)')
+      extractField(
+        bioLines,
+        bioText,
+        '(?:Kelas\\s+Terakhir|Kelas(?:\\s*\\/\\s*Tahun\\s+(?:Pelajaran|Ajaran))?|Diterima\\s+di\\s+Kelas|Tingkat\\s*\\/\\s*Kelas)'
+      )
     );
 
-    let tahunAjaran = '';
-    const taMatch = normalized.match(/20\d{2}\s*\/\s*20\d{2}/);
-    if (taMatch) tahunAjaran = taMatch[0].replace(/\s+/g, '');
+    let tahunAjaran = extractField(bioLines, bioText, 'Tahun\\s+(?:Ajaran|Pelajaran)');
+    if (tahunAjaran) {
+      const mTa = tahunAjaran.match(/(20\d{2})\s*[\/\-–]\s*(20\d{2})/);
+      if (mTa) tahunAjaran = `${mTa[1]}/${mTa[2]}`;
+    } else {
+      const mTaAny = mainText.match(/(20\d{2})\s*[\/\-–]\s*(20\d{2})/);
+      if (mTaAny) tahunAjaran = `${mTaAny[1]}/${mTaAny[2]}`;
+    }
 
     const ortuNama = extractField(
       bioLines,
@@ -387,31 +417,38 @@
     let sekolahTujuan = extractField(
       bioLines,
       bioText,
-      '(?:Pindah\\s+ke(?:\\s+Sekolah)?|Sekolah\\s+Tujuan|Tujuan\\s+Pindah|Mutasi\\s+ke|Diterima\\s+di)'
+      '(?:Sekolah\\s+Tujuan|Pindah\\s+ke(?:\\s+Sekolah)?|Tujuan\\s+Pindah|Mutasi\\s+ke|Diterima\\s+di\\s+Sekolah)'
     );
     if (!sekolahTujuan) {
-      const mTujuan = bioText.match(
-        /(?:pindah\s+ke|mutasi\s+ke|pindah\s+sekolah\s+ke)\s+(?:sekolah\s+)?([^\n.;]{3,90})/i
-      );
+      const mTujuan = bioText.match(/(?:pindah\s+ke|mutasi\s+ke|pindah\s+sekolah\s+ke)\s+(?:sekolah\s+)?([^\n.;]{3,90})/i);
       if (mTujuan) sekolahTujuan = cleanValue(mTujuan[1]);
     }
 
     const alasanMutasi = extractField(bioLines, bioText, '(?:Alasan\\s+Pindah|Alasan\\s+Mutasi|Alasan|Sebab\\s+Pindah)');
-    const tanggalPindahRaw = extractField(
+
+    let tanggalPindah = '';
+    const tanggalPindahField = extractField(
       bioLines,
       bioText,
       '(?:Terhitung\\s+Mulai\\s+Tanggal|Tanggal\\s+(?:Efektif\\s+)?Pindah|TMT\\s+Pindah)'
     );
-    const tanggalPindah = parseIndonesianDate(tanggalPindahRaw) || tanggal;
+    if (tanggalPindahField) {
+      tanggalPindah = parseIndonesianDate(tanggalPindahField);
+    }
+    if (!tanggalPindah) {
+      const mPindahInline = bioText.match(/pada\s+tanggal\s+(\d{1,2}\s+\w+\s+20\d{2})\s+dinyatakan\s+pindah/i);
+      if (mPindahInline) tanggalPindah = parseIndonesianDate(mPindahInline[1]);
+    }
+    if (!tanggalPindah) tanggalPindah = tanggal;
 
-    const nik = extractField(lines, normalized, 'NIK').replace(/[^0-9]/g, '');
-    const pendidikan = extractField(lines, normalized, 'Pendidikan(?:\\s+Terakhir)?');
-    const acaraHari = extractField(lines, normalized, 'Hari\\s*,?\\s*Tanggal');
-    const acaraWaktu = extractField(lines, normalized, '(?:Waktu|Pukul)');
-    const acaraTempat = extractField(lines, normalized, '(?:Tempat|Gedung\\s*\\/\\s*Fasilitas|Lokasi)');
+    const nik = extractField(lines, mainText, 'NIK').replace(/[^0-9]/g, '');
+    const pendidikan = extractField(lines, mainText, 'Pendidikan(?:\\s+Terakhir)?');
+    const acaraHari = extractField(lines, mainText, 'Hari\\s*,?\\s*Tanggal');
+    const acaraWaktu = extractField(lines, mainText, '(?:Waktu|Pukul)');
+    const acaraTempat = extractField(lines, mainText, '(?:Tempat|Gedung\\s*\\/\\s*Fasilitas|Lokasi)');
 
-    // 5. Perihal / Judul Surat (selalu terisi!)
-    let perihal = extractField(lines, normalized, '(?:Perihal|Hal)');
+    // 5. Perihal / Judul Surat
+    let perihal = extractField(lines, mainText, '(?:Perihal|Hal)');
     if (!perihal) {
       const titleLine = lines.find((l) => /^SURAT\s+[A-Z0-9\s\/\-]{4,70}$/.test(l));
       if (titleLine) {
@@ -421,8 +458,8 @@
     if (!perihal) {
       if (kategori === 'mutasi_keluar') {
         perihal = namaSiswa
-          ? `Surat Keterangan Pindah / Mutasi Keluar a.n. ${namaSiswa}`
-          : 'Surat Keterangan Pindah / Mutasi Keluar Siswa';
+          ? `Surat Keterangan Pindah Sekolah a.n. ${namaSiswa}`
+          : 'Surat Keterangan Pindah Sekolah';
       } else if (kategori === 'penerimaan_siswa') {
         perihal = namaSiswa
           ? `Surat Keterangan Penerimaan Siswa a.n. ${namaSiswa}`
@@ -453,15 +490,21 @@
       }
     }
 
-    // 7. Ringkasan isi surat
-    const bodyStartIdx = lines.findIndex((l) =>
-      /^(Yang\s+bertanda|Dengan\s+hormat|Assalamu|Berdasarkan|Sehubungan|Mengharap|Bersama\s+ini)/i.test(l)
-    );
-    const bodyLines = bodyStartIdx >= 0 ? lines.slice(bodyStartIdx) : lines.slice(Math.min(5, lines.length));
-    const isiRingkas = bodyLines.join('\n').slice(0, 900).trim();
+    // 7. Ringkasan isi surat (ambil paragraf keterangan utama halaman 1)
+    const keteranganLine = lines.find((l) => /^Selama\s+menjadi\s+siswa/i.test(l));
+    let isiRingkas = '';
+    if (kategori === 'mutasi_keluar' && keteranganLine) {
+      isiRingkas = keteranganLine;
+    } else {
+      const bodyStartIdx = lines.findIndex((l) =>
+        /^(Yang\s+bertanda|Dengan\s+hormat|Assalamu|Berdasarkan|Sehubungan|Mengharap|Bersama\s+ini)/i.test(l)
+      );
+      const bodyLines = bodyStartIdx >= 0 ? lines.slice(bodyStartIdx) : lines.slice(Math.min(5, lines.length));
+      isiRingkas = bodyLines.join('\n').slice(0, 900).trim();
+    }
 
     return {
-      rawText: normalized,
+      rawText: mainText,
       kategori,
       jenisSurat,
       nomor,
