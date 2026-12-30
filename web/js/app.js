@@ -86,19 +86,39 @@
   }
 
   function generateAutoLetterNumber(kategori, dateIso, jenisSurat = '') {
-    const d = dateIso ? new Date(dateIso) : new Date();
-    const year = d.getFullYear();
-    const roman = ROMAN_MONTHS[d.getMonth()] || 'I';
+    let year, monthIdx;
+    if (dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+      const [y, m] = dateIso.split('-').map(Number);
+      year = y;
+      monthIdx = m - 1;
+    } else {
+      const d = new Date();
+      year = d.getFullYear();
+      monthIdx = d.getMonth();
+    }
+
+    const roman = ROMAN_MONTHS[monthIdx] || 'I';
     const kode = (state.settings?.kodeSurat || 'SD-NAMIRA').trim();
 
-    // Count outgoing-type documents in the same year to increment sequence cleanly
-    const sameYearCount = state.letters.filter((l) => {
+    // Ambil seluruh surat di tahun yang sama (otomatis reset ke 001 saat berganti tahun!)
+    const sameYearLetters = state.letters.filter((l) => {
       const sameYear = (l.tanggal || '').startsWith(String(year));
       if (kategori === 'surat_masuk') return sameYear && l.kategori === 'surat_masuk';
       return sameYear && l.kategori !== 'surat_masuk';
-    }).length;
+    });
 
-    const seq = String(sameYearCount + 1).padStart(3, '0');
+    // Cari nomor urut tertinggi di tahun tersebut agar tidak pernah duplikat meski ada surat dihapus
+    let maxSeq = 0;
+    for (const l of sameYearLetters) {
+      const parts = String(l.nomor || '').split('/');
+      const parsed = parts.length >= 2 ? parseInt(parts[1], 10) : NaN;
+      if (!isNaN(parsed) && parsed > maxSeq) {
+        maxSeq = parsed;
+      }
+    }
+    const nextNum = Math.max(sameYearLetters.length, maxSeq) + 1;
+    const seq = String(nextNum).padStart(3, '0');
+
     if (kategori === 'penerimaan_siswa') {
       return `421.2/${seq}/PPDB-${kode}/${roman}/${year}`;
     }
@@ -1281,6 +1301,16 @@
       setFormCategoryUI(cat);
       if (!$('field-id').value && cat === 'surat_keluar') {
         $('field-nomor').value = generateAutoLetterNumber(cat, $('field-tanggal').value, $('field-jenis-keluar').value);
+      }
+    });
+
+    $('field-tanggal').addEventListener('change', () => {
+      if (!$('field-id').value) {
+        $('field-nomor').value = generateAutoLetterNumber(
+          $('field-kategori').value,
+          $('field-tanggal').value,
+          $('field-jenis-keluar').value
+        );
       }
     });
 
