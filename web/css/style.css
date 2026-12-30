@@ -1184,6 +1184,34 @@ textarea.form-control { min-height: 82px; resize: vertical; }
 }
 .upload-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
 
+/* OCR Auto-Scan Banner inside Letter Form */
+.ocr-banner {
+  background: linear-gradient(135deg, #eef6ff 0%, #e0edff 100%);
+  border: 1.5px dashed #3b82f6;
+  border-radius: 16px;
+  padding: 13px 15px;
+  margin-bottom: 16px;
+}
+
+.ocr-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ocr-status-bar {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e40af;
+}
+
 /* ---------- Official Print Preview ---------- */
 .paper-size-bar {
   display: flex;

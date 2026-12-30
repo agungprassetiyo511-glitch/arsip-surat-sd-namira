@@ -333,7 +333,10 @@
             <!-- Section: Aktivitas Terbaru -->
             <div class="section-heading-row">
               <h3>Aktivitas Arsip Terbaru</h3>
-              <button type="button" class="section-link" data-quick-add="surat_keluar">+ Buat Surat</button>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" class="section-link" id="btn-dash-scan-manual">📷 Upload Scan Manual</button>
+                <button type="button" class="section-link" data-quick-add="surat_keluar">+ Buat Surat</button>
+              </div>
             </div>
 
             <div class="activity-list" id="recent-list-container"></div>
@@ -366,6 +369,7 @@
               <option value="Permohonan">Permohonan</option>
               <option value="Peminjaman Gedung / Fasilitas">Peminjaman Gedung / Fasilitas</option>
               <option value="Peminjaman Barang / Alat">Peminjaman Barang / Alat</option>
+              <option value="Permohonan Tambah Guru / Tendik">Permohonan Tambah Guru / Tendik</option>
               <option value="Surat Pengantar">Surat Pengantar</option>
               <option value="Surat Keputusan (SK)">Surat Keputusan (SK)</option>
               <option value="Surat Rekomendasi">Surat Rekomendasi</option>
@@ -588,6 +592,24 @@
       <form id="letter-form" style="display:flex;flex-direction:column;flex:1;min-height:0;">
         <div class="modal-body">
           <input type="hidden" id="field-id" />
+
+          <!-- Banner Upload Scan Surat Lama / Manual -> Auto-Isi Form -->
+          <div class="ocr-banner">
+            <div class="ocr-banner-head">
+              <div>
+                <strong>📷 Upload Scan Surat Manual (Isi Form Otomatis)</strong>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                  Punya arsip fisik surat masuk/keluar yang sudah jadi? Unggah foto/PDF-nya — sistem otomatis membaca Nomor, Tanggal, Perihal, Pengirim/Tujuan &amp; isinya, lalu langsung melampirkan file scan-nya!
+                </div>
+              </div>
+              <label class="btn btn-primary btn-sm" style="cursor:pointer;flex-shrink:0;">
+                <span>Pilih Foto / PDF Scan</span>
+                <input type="file" id="field-ocr-upload" accept="image/*,application/pdf,.pdf" hidden />
+              </label>
+            </div>
+            <div id="ocr-status-bar" class="ocr-status-bar" style="display:none;"></div>
+          </div>
+
           <div class="form-grid">
             <div class="form-group full">
               <label>Pilih Kategori Surat <span class="req">*</span></label>
@@ -611,6 +633,7 @@
                 <option value="Permohonan">Surat Permohonan Umum (421.2)</option>
                 <option value="Peminjaman Gedung / Fasilitas">Permohonan Peminjaman Gedung / Fasilitas (Wisuda, Pentas Seni)</option>
                 <option value="Peminjaman Barang / Alat">Permohonan Peminjaman Barang / Alat</option>
+                <option value="Permohonan Tambah Guru / Tendik">Permohonan Tambah Guru / Tendik (PTK) ke Dinas (800)</option>
                 <option value="Surat Pengantar">Surat Pengantar Berkas (421.2)</option>
                 <option value="Surat Keputusan (SK)">Surat Keputusan / SK Sekolah (421.2/SK)</option>
                 <option value="Surat Rekomendasi">Surat Rekomendasi (421.2)</option>
@@ -709,6 +732,56 @@
             <div class="form-group full barang-only" style="display:none;">
               <label>Daftar Barang / Alat yang Dipinjam (1 item per baris, format: Nama Barang - Jumlah)</label>
               <textarea class="form-control" id="field-pinjam-barang" placeholder="Contoh:&#10;Sound System Lengkap - 1 Set&#10;Tenda Terop - 2 Unit&#10;Kursi Lipat - 100 Buah&#10;LCD Proyektor - 1 Unit"></textarea>
+            </div>
+
+            <!-- ===== BAGIAN KHUSUS: PERMOHONAN TAMBAH GURU / TENDIK (PTK) KE DINAS ===== -->
+            <div class="form-section-title ptk-only" style="display:none;">
+              Data PTK (Guru / Tendik) yang Diajukan ke Dinas Pendidikan
+            </div>
+
+            <div class="form-group ptk-only" style="display:none;">
+              <label>Nama Lengkap PTK &amp; Gelar</label>
+              <input type="text" class="form-control" id="field-ptk-nama" placeholder="Contoh: Rina Wulandari, S.Pd." />
+            </div>
+
+            <div class="form-group ptk-only" style="display:none;">
+              <label>NIK (16 Digit — untuk Dapodik/Verval PTK)</label>
+              <input type="text" class="form-control" id="field-ptk-nik" placeholder="3513xxxxxxxxxxxx" />
+            </div>
+
+            <div class="form-group ptk-only" style="display:none;">
+              <label>Jenis PTK / Jabatan yang Diajukan</label>
+              <select class="form-control" id="field-ptk-jenis">
+                <option value="Guru Kelas">Guru Kelas</option>
+                <option value="Guru Mata Pelajaran (PAI / PJOK / Inggris)">Guru Mata Pelajaran (PAI / PJOK / Inggris)</option>
+                <option value="Tenaga Administrasi Sekolah (TU)">Tenaga Administrasi Sekolah (TU)</option>
+                <option value="Operator Sekolah">Operator Sekolah</option>
+                <option value="Tenaga Perpustakaan">Tenaga Perpustakaan</option>
+                <option value="Penjaga / Kebersihan Sekolah">Penjaga / Kebersihan Sekolah</option>
+              </select>
+            </div>
+
+            <div class="form-group ptk-only" style="display:none;">
+              <label>Jenis Kelamin</label>
+              <select class="form-control" id="field-ptk-jk">
+                <option value="Perempuan">Perempuan</option>
+                <option value="Laki-laki">Laki-laki</option>
+              </select>
+            </div>
+
+            <div class="form-group ptk-only" style="display:none;">
+              <label>Tempat, Tanggal Lahir</label>
+              <input type="text" class="form-control" id="field-ptk-ttl" placeholder="Probolinggo, 15 Mei 1998" />
+            </div>
+
+            <div class="form-group ptk-only" style="display:none;">
+              <label>Pendidikan Terakhir &amp; Jurusan</label>
+              <input type="text" class="form-control" id="field-ptk-pendidikan" placeholder="Contoh: S1 Pendidikan Guru Sekolah Dasar (PGSD)" />
+            </div>
+
+            <div class="form-group full ptk-only" style="display:none;">
+              <label>TMT Tugas &amp; Nomor SK Pengangkatan Yayasan</label>
+              <input type="text" class="form-control" id="field-ptk-sk" placeholder="Contoh: TMT 01 Juli 2026 • SK Yayasan No. 012/YPI-NAMIRA/VII/2026" />
             </div>
 
             <!-- ===== BAGIAN KHUSUS: PENERIMAAN SISWA & MUTASI KELUAR ===== -->
@@ -886,6 +959,7 @@
   <script src="./js/db.js"></script>
   <script src="./js/sync.js"></script>
   <script src="./js/templates.js"></script>
+  <script src="./js/ocr.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

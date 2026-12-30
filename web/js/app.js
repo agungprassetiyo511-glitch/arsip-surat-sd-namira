@@ -135,6 +135,9 @@
     if (jenisSurat === 'Surat Tugas') {
       return `094/${seq}/${kode}/${roman}/${year}`;
     }
+    if (jenisSurat === 'Permohonan Tambah Guru / Tendik') {
+      return `800/${seq}/${kode}/${roman}/${year}`;
+    }
     if (jenisSurat === 'Surat Keputusan (SK)') {
       return `421.2/${seq}/SK-${kode}/${roman}/${year}`;
     }
@@ -405,6 +408,9 @@
           d.acaraTempat,
           d.pinjamKegiatan,
           d.pinjamBarang,
+          item.detailPtk?.nama,
+          item.detailPtk?.nik,
+          item.detailPtk?.jenis,
           s.nama,
           s.nisn,
           s.nis,
@@ -564,6 +570,7 @@
     const isPinjamGedung = isKeluar && jenisKeluar === 'Peminjaman Gedung / Fasilitas';
     const isPinjamBarang = isKeluar && jenisKeluar === 'Peminjaman Barang / Alat';
     const isPinjam = isPinjamGedung || isPinjamBarang;
+    const isPtk = isKeluar && jenisKeluar === 'Permohonan Tambah Guru / Tendik';
     const isEvent =
       isKeluar &&
       ['Undangan', 'Panggilan Orang Tua', 'Surat Tugas', 'Peminjaman Gedung / Fasilitas', 'Peminjaman Barang / Alat'].includes(jenisKeluar);
@@ -608,6 +615,12 @@
     document.querySelectorAll('.tugas-only').forEach((el) => {
       el.style.display = isTugas ? 'flex' : 'none';
     });
+    document.querySelectorAll('.ptk-only').forEach((el) => {
+      el.style.display = isPtk ? (el.classList.contains('form-section-title') ? 'block' : 'flex') : 'none';
+    });
+    if (isPtk && !$('field-asal-tujuan').value.trim()) {
+      $('field-asal-tujuan').value = 'Kepala Dinas Pendidikan dan Kebudayaan Kab. Probolinggo';
+    }
 
     if ($('event-section-heading')) {
       $('event-section-heading').textContent = isPinjamGedung
@@ -742,6 +755,15 @@
       $('field-acara-waktu').value = d.acaraWaktu || '';
       $('field-acara-tempat').value = d.acaraTempat || '';
 
+      const ptk = existingLetter.detailPtk || {};
+      if ($('field-ptk-nama')) $('field-ptk-nama').value = ptk.nama || '';
+      if ($('field-ptk-nik')) $('field-ptk-nik').value = ptk.nik || '';
+      if ($('field-ptk-jenis')) $('field-ptk-jenis').value = ptk.jenis || 'Guru Kelas';
+      if ($('field-ptk-jk')) $('field-ptk-jk').value = ptk.jk || 'Perempuan';
+      if ($('field-ptk-ttl')) $('field-ptk-ttl').value = ptk.ttl || '';
+      if ($('field-ptk-pendidikan')) $('field-ptk-pendidikan').value = ptk.pendidikan || '';
+      if ($('field-ptk-sk')) $('field-ptk-sk').value = ptk.sk || '';
+
       const s = existingLetter.siswa || {};
       $('field-jenis-penerimaan').value = s.jenisPenerimaan || 'Siswa Baru (PPDB)';
       $('field-tahun-ajaran').value = s.tahunAjaran || `${year}/${year + 1}`;
@@ -775,7 +797,93 @@
     }
 
     renderAttachmentPreview();
+    if ($('ocr-status-bar')) {
+      $('ocr-status-bar').style.display = 'none';
+      $('ocr-status-bar').textContent = '';
+    }
+    if ($('field-ocr-upload')) $('field-ocr-upload').value = '';
     openModal('modal-form');
+  }
+
+  async function handleOcrScanFile(file) {
+    if (!file) return;
+    const statusEl = $('ocr-status-bar');
+    const setStatus = (msg, isError = false) => {
+      if (!statusEl) return;
+      statusEl.style.display = 'block';
+      statusEl.style.color = isError ? '#b91c1c' : '#1e40af';
+      statusEl.style.borderColor = isError ? '#fecaca' : '#bfdbfe';
+      statusEl.textContent = msg;
+    };
+
+    try {
+      setStatus('⏳ Melampirkan file scan & mulai membaca isi surat...');
+      // 1. Otomatis lampirkan file scan ke Multi-Lampiran
+      const prevLen = state.pendingAttachments.length;
+      await handleFilesSelect([file]);
+      if (state.pendingAttachments.length > prevLen) {
+        state.pendingAttachments[state.pendingAttachments.length - 1].label = 'Scan Surat Asli (Arsip Manual)';
+        renderAttachmentPreview();
+      }
+
+      // 2. Jalankan OCR / Pembaca PDF dan isi form otomatis
+      const parsed = await ArsipOCR.scanFileAndParse(file, (msg) => setStatus(`⏳ ${msg}`));
+
+      if (parsed.kategori) {
+        if (parsed.kategori === 'surat_keluar' && parsed.jenisSurat) {
+          $('field-jenis-keluar').value = parsed.jenisSurat;
+        }
+        setFormCategoryUI(parsed.kategori);
+      }
+
+      if (parsed.nomor) $('field-nomor').value = parsed.nomor;
+      if (parsed.tanggal) {
+        $('field-tanggal').value = parsed.tanggal;
+        if (parsed.kategori === 'surat_masuk') $('field-tanggal-terima').value = parsed.tanggal;
+      }
+      if (parsed.sifat) $('field-sifat').value = parsed.sifat;
+      if (parsed.asalTujuan) $('field-asal-tujuan').value = parsed.asalTujuan;
+      if (parsed.perihal) $('field-perihal').value = parsed.perihal;
+      if (parsed.isiRingkas) $('field-isi-ringkas').value = parsed.isiRingkas;
+      $('field-status').value = 'Selesai';
+
+      // Isi data siswa / PTK / acara jika terdeteksi di hasil scan
+      if (parsed.siswa) {
+        if (parsed.siswa.nama && !$('field-siswa-nama').value) $('field-siswa-nama').value = parsed.siswa.nama;
+        if (parsed.siswa.nisn) $('field-siswa-nisn').value = parsed.siswa.nisn;
+        if (parsed.siswa.nis) $('field-siswa-nis').value = parsed.siswa.nis;
+        if (parsed.siswa.ttl) $('field-siswa-ttl').value = parsed.siswa.ttl;
+        if (parsed.siswa.ortuNama) $('field-ortu-nama').value = parsed.siswa.ortuNama;
+        if (parsed.siswa.sekolahTujuan) $('field-sekolah-tujuan').value = parsed.siswa.sekolahTujuan;
+        if (parsed.siswa.alasanMutasi) $('field-alasan-mutasi').value = parsed.siswa.alasanMutasi;
+      }
+      if (parsed.ptk && parsed.kategori === 'surat_keluar' && parsed.jenisSurat === 'Permohonan Tambah Guru / Tendik') {
+        if (parsed.ptk.nama && $('field-ptk-nama')) $('field-ptk-nama').value = parsed.ptk.nama;
+        if (parsed.ptk.nik && $('field-ptk-nik')) $('field-ptk-nik').value = parsed.ptk.nik;
+        if (parsed.ptk.ttl && $('field-ptk-ttl')) $('field-ptk-ttl').value = parsed.ptk.ttl;
+      }
+      if (parsed.acara) {
+        if (parsed.acara.hari && $('field-acara-hari')) $('field-acara-hari').value = parsed.acara.hari;
+        if (parsed.acara.waktu && $('field-acara-waktu')) $('field-acara-waktu').value = parsed.acara.waktu;
+        if (parsed.acara.tempat && $('field-acara-tempat')) $('field-acara-tempat').value = parsed.acara.tempat;
+      }
+
+      const detectedSummary = [
+        ArsipSync.CATEGORY_LABELS[parsed.kategori] || parsed.kategori,
+        parsed.nomor ? `No: ${parsed.nomor}` : null,
+        parsed.tanggal ? `Tgl: ${parsed.tanggal}` : null
+      ]
+        .filter(Boolean)
+        .join(' • ');
+
+      setStatus(`✅ Scan selesai dibaca (${detectedSummary}). Silakan cek isian form di bawah lalu klik Simpan Arsip.`);
+      showToast('Isi surat berhasil dibaca otomatis dari scan!', 'success');
+    } catch (err) {
+      setStatus(`⚠️ File scan sudah terlampir, namun pembacaan teks otomatis gagal: ${err.message}. Silakan isi manual kolom di bawah.`, true);
+      showToast('File tetap terlampir; silakan lengkapi data surat secara manual.', 'info');
+    } finally {
+      if ($('field-ocr-upload')) $('field-ocr-upload').value = '';
+    }
   }
 
   function defaultAttachmentLabel(cat, count) {
@@ -916,6 +1024,19 @@
         }
       : null;
 
+    const isPtk = kategori === 'surat_keluar' && jenisSurat === 'Permohonan Tambah Guru / Tendik';
+    const detailPtk = isPtk
+      ? {
+          nama: $('field-ptk-nama') ? $('field-ptk-nama').value.trim() : '',
+          nik: $('field-ptk-nik') ? $('field-ptk-nik').value.trim() : '',
+          jenis: $('field-ptk-jenis') ? $('field-ptk-jenis').value : 'Guru Kelas',
+          jk: $('field-ptk-jk') ? $('field-ptk-jk').value : 'Perempuan',
+          ttl: $('field-ptk-ttl') ? $('field-ptk-ttl').value.trim() : '',
+          pendidikan: $('field-ptk-pendidikan') ? $('field-ptk-pendidikan').value.trim() : '',
+          sk: $('field-ptk-sk') ? $('field-ptk-sk').value.trim() : ''
+        }
+      : null;
+
     const siswa = isStudent
       ? {
           jenisPenerimaan: $('field-jenis-penerimaan').value,
@@ -965,6 +1086,7 @@
       jenisSurat,
       jenisSuratCustom,
       detailKeluar,
+      detailPtk,
       nomor: $('field-nomor').value.trim(),
       tanggal: $('field-tanggal').value,
       tanggalTerima: kategori === 'surat_masuk' ? $('field-tanggal-terima').value : '',
@@ -1020,7 +1142,7 @@
       document.head.appendChild(styleEl);
     }
     const pageDim = chosen === 'F4' ? '215mm 330mm' : '210mm 297mm';
-    styleEl.textContent = `@media print { @page { size: ${pageDim}; margin: 10mm 12mm 16mm 12mm; } }`;
+    styleEl.textContent = `@media print { @page { size: ${pageDim}; margin: 0; } }`;
   }
 
   function openPrintPreview(letter) {
@@ -1335,6 +1457,23 @@
         $('field-perihal').value = `Surat ${$('field-jenis-keluar').value} a.n. ${nama}`;
       }
     });
+
+    if ($('btn-dash-scan-manual')) {
+      $('btn-dash-scan-manual').addEventListener('click', () => {
+        openLetterModal(null, 'surat_masuk');
+        setTimeout(() => {
+          if ($('field-ocr-upload')) $('field-ocr-upload').click();
+        }, 120);
+      });
+    }
+
+    if ($('field-ocr-upload')) {
+      $('field-ocr-upload').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleOcrScanFile(e.target.files[0]);
+        }
+      });
+    }
 
     $('field-lampiran').addEventListener('change', (e) => handleFilesSelect(e.target.files));
     $('letter-form').addEventListener('submit', handleSaveLetter);

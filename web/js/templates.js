@@ -381,7 +381,63 @@
       `;
     }
 
-    // 6. Format Umum / Undangan / Panggilan Orang Tua / Edaran / Permohonan / Pengantar / Rekomendasi
+    // 6. Format PERMOHONAN TAMBAH GURU / TENDIK (PTK) KE DINAS PENDIDIKAN
+    if (jenis === 'Permohonan Tambah Guru / Tendik') {
+      const ptk = letter.detailPtk || {};
+      const tujuan = letter.asalTujuan || 'Kepala Dinas Pendidikan dan Kebudayaan Kab. Probolinggo';
+      return `
+        <div class="official-paper">
+          ${renderKopSurat(settings)}
+
+          <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+            <tr>
+              <td style="width:58%;vertical-align:top;">
+                <table style="border-collapse:collapse;">
+                  <tr><td style="width:82px;">Nomor</td><td style="width:12px;">:</td><td>${esc(letter.nomor)}</td></tr>
+                  <tr><td>Sifat</td><td>:</td><td>${esc(letter.sifat || 'Penting')}</td></tr>
+                  <tr><td>Lampiran</td><td>:</td><td>1 (Satu) Berkas</td></tr>
+                  <tr><td>Perihal</td><td>:</td><td><strong>${esc(letter.perihal || 'Permohonan Penambahan PTK Baru (Guru / Tendik) pada Dapodik')}</strong></td></tr>
+                </table>
+              </td>
+              <td style="width:42%;vertical-align:top;text-align:right;">
+                ${esc(settings.city || 'Kraksaan')}, ${esc(formatDateID(letter.tanggal))}
+              </td>
+            </tr>
+          </table>
+
+          <div style="margin-bottom:14px;">
+            <div>Kepada Yth.</div>
+            <div><strong>${esc(tujuan)}</strong></div>
+            <div>c.q. Bidang Pembinaan Ketenagaan / Operator Dapodik Dinas</div>
+            <div>di Kraksaan — Kabupaten Probolinggo</div>
+          </div>
+
+          <div class="surat-body">
+            <p><em>Assalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+            <p>Dengan hormat, dalam rangka memenuhi kebutuhan tenaga pendidik dan kependidikan serta kelancaran proses pembelajaran dan administrasi di <strong>${esc(schoolName)}</strong> (NPSN: ${esc(settings.npsn || '69943849')}), bersama ini kami mengajukan permohonan penambahan PTK baru (<strong>${esc(ptk.jenis || 'Guru / Tendik')}</strong>) ke dalam sistem Dapodik/Verval PTK dengan biodata sebagai berikut:</p>
+
+            <table class="biodata-table">
+              <tr><td>Nama Lengkap</td><td>:</td><td><strong>${esc(ptk.nama || '-')}</strong></td></tr>
+              <tr><td>NIK</td><td>:</td><td>${esc(ptk.nik || '-')}</td></tr>
+              <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${esc(ptk.ttl || '-')}</td></tr>
+              <tr><td>Jenis Kelamin</td><td>:</td><td>${esc(ptk.jk || '-')}</td></tr>
+              <tr><td>Pendidikan Terakhir</td><td>:</td><td>${esc(ptk.pendidikan || '-')}</td></tr>
+              <tr><td>Jenis PTK / Jabatan</td><td>:</td><td><strong>${esc(ptk.jenis || 'Guru / Tendik')}</strong></td></tr>
+              <tr><td>TMT / SK Pengangkatan</td><td>:</td><td>${esc(ptk.sk || '-')}</td></tr>
+            </table>
+
+            ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
+            <p>Sebagai bahan pertimbangan dan kelengkapan verifikasi, bersama surat ini kami lampirkan berkas pendukung berupa fotokopi KTP &amp; KK, ijazah terakhir, SK pengangkatan Yayasan, serta Surat Pernyataan Tanggung Jawab Mutlak (SPTJM).</p>
+            <p>Demikian surat permohonan ini kami sampaikan. Atas perhatian, persetujuan, dan bantuan Bapak/Ibu kami ucapkan terima kasih.</p>
+            <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+          </div>
+
+          ${renderSignatureBlock(settings, letter.tanggal)}
+        </div>
+      `;
+    }
+
+    // 7. Format Umum / Undangan / Panggilan Orang Tua / Edaran / Permohonan / Pengantar / Rekomendasi
     const paragraphs = String(letter.isiRingkas || 'Demikian surat ini kami sampaikan, atas perhatian dan kerja sama Bapak/Ibu kami ucapkan terima kasih.')
       .split(/\n+/)
       .filter((p) => p.trim())
