@@ -1021,6 +1021,8 @@
     const s = state.settings || ArsipDB.DEFAULT_SETTINGS;
     $('set-yayasan').value = s.yayasan || '';
     $('set-school-name').value = s.schoolName || '';
+    if ($('set-akreditasi')) $('set-akreditasi').value = s.akreditasi || 'AKREDITASI A';
+    if ($('set-nss')) $('set-nss').value = s.nss || '102052915046';
     $('set-npsn').value = s.npsn || '';
     $('set-kode-surat').value = s.kodeSurat || 'SD-NAMIRA';
     $('set-address').value = s.address || '';
@@ -1039,6 +1041,8 @@
     const updates = {
       yayasan: $('set-yayasan').value.trim(),
       schoolName: $('set-school-name').value.trim() || 'SD NAMIRA KRAKSAAN',
+      akreditasi: $('set-akreditasi') ? $('set-akreditasi').value.trim() : 'AKREDITASI A',
+      nss: $('set-nss') ? $('set-nss').value.trim() : '102052915046',
       npsn: $('set-npsn').value.trim(),
       kodeSurat: $('set-kode-surat').value.trim() || 'SD-NAMIRA',
       address: $('set-address').value.trim(),
@@ -1058,10 +1062,15 @@
     if (ttdFile) {
       updates.ttdDataUrl = await readAsDataURL(ttdFile);
     }
+    const kopFile = $('set-kop-file') && $('set-kop-file').files[0];
+    if (kopFile) {
+      updates.kopImageDataUrl = await compressImage(kopFile, 1600, 0.92);
+    }
 
     await ArsipDB.saveSettings(updates);
     $('set-logo-file').value = '';
     $('set-ttd-file').value = '';
+    if ($('set-kop-file')) $('set-kop-file').value = '';
     await reloadState();
     showToast('Pengaturan identitas & Kop Surat berhasil disimpan.');
   }
@@ -1269,9 +1278,9 @@
     // Settings & Sync
     $('form-school-settings').addEventListener('submit', handleSaveSchoolSettings);
     $('btn-reset-branding').addEventListener('click', async () => {
-      await ArsipDB.saveSettings({ logoDataUrl: '', ttdDataUrl: '' });
+      await ArsipDB.saveSettings({ logoDataUrl: '', ttdDataUrl: '', kopImageDataUrl: '' });
       await reloadState();
-      showToast('Logo & tanda tangan dikembalikan ke default.', 'info');
+      showToast('Logo, Kop Surat & tanda tangan dikembalikan ke default resmi SD Namira.', 'info');
     });
 
     $('form-sync-settings').addEventListener('submit', async (e) => {

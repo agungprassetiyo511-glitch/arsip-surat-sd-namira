@@ -424,8 +424,16 @@
                     <input type="text" class="form-control" id="set-school-name" required />
                   </div>
                   <div class="form-group">
+                    <label>Akreditasi</label>
+                    <input type="text" class="form-control" id="set-akreditasi" placeholder="AKREDITASI A" />
+                  </div>
+                  <div class="form-group">
+                    <label>NSS</label>
+                    <input type="text" class="form-control" id="set-nss" placeholder="102052915046" />
+                  </div>
+                  <div class="form-group">
                     <label>NPSN</label>
-                    <input type="text" class="form-control" id="set-npsn" placeholder="Nomor Pokok Sekolah Nasional" />
+                    <input type="text" class="form-control" id="set-npsn" placeholder="69943849" />
                   </div>
                   <div class="form-group">
                     <label>Kode Instansi Surat</label>
@@ -469,8 +477,13 @@
                     <input type="file" class="form-control" id="set-ttd-file" accept="image/*" />
                     <small style="color:var(--text-muted)">Opsional — tampil otomatis pada blok tanda tangan.</small>
                   </div>
+                  <div class="form-group full">
+                    <label>Atau Upload Gambar Kop Surat Penuh (PNG/JPG — Opsional)</label>
+                    <input type="file" class="form-control" id="set-kop-file" accept="image/*" />
+                    <small style="color:var(--text-muted)">Opsional — jika diisi, gambar kop surat asli Anda akan dipakai persis 100% di bagian atas setiap surat cetak.</small>
+                  </div>
                   <div class="form-group full" style="flex-direction:row;gap:10px;justify-content:flex-end;margin-top:6px;">
-                    <button type="button" class="btn btn-outline btn-sm" id="btn-reset-branding">Reset Logo/TTD</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-reset-branding">Reset Logo/Kop/TTD</button>
                     <button type="submit" class="btn btn-primary">Simpan Pengaturan Kop</button>
                   </div>
                 </form>

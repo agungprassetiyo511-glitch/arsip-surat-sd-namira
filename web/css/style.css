@@ -1191,12 +1191,135 @@ textarea.form-control { min-height: 82px; resize: vertical; }
   padding: 18mm 20mm 20mm 22mm; font-family: var(--font-serif); font-size: 12pt;
   line-height: 1.55; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
 }
-.kop-surat { display: flex; align-items: center; gap: 14px; border-bottom: 3.5px double #000000; padding-bottom: 10px; margin-bottom: 16px; }
-.kop-logo { width: 78px; height: 78px; object-fit: contain; flex-shrink: 0; }
-.kop-text { flex: 1; text-align: center; line-height: 1.25; }
-.kop-yayasan { font-size: 11.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
-.kop-sekolah { font-size: 16.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin: 2px 0; }
-.kop-meta { font-size: 9.5pt; }
+.kop-namira-wrap {
+  margin: -6mm -8mm 14px -8mm;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000000;
+}
+
+.kop-ribbon {
+  height: 11px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #0e4f8c 0%,
+    #1c6fb8 28%,
+    #0a2f5c 46%,
+    #a3d929 48%,
+    #bce83c 57%,
+    #0f3d73 59%,
+    #164e87 78%,
+    #0a2f5c 100%
+  );
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.kop-ribbon.bottom {
+  height: 9px;
+  background: linear-gradient(
+    90deg,
+    #0a2f5c 0%,
+    #155b9e 34%,
+    #0e3b6e 48%,
+    #a3d929 50%,
+    #95cc22 60%,
+    #0c3666 62%,
+    #1a5fa3 82%,
+    #0a2f5c 100%
+  );
+}
+
+.kop-surat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 8px;
+  background: #ffffff;
+}
+
+.kop-logo {
+  width: 82px;
+  height: 96px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.kop-text {
+  flex: 1;
+  text-align: center;
+  line-height: 1.28;
+}
+
+.kop-wordmark {
+  font-family: 'Comic Sans MS', 'Bradley Hand', 'Segoe Print', 'Trebuchet MS', cursive, sans-serif;
+  font-size: 27pt;
+  font-weight: 700;
+  color: #000000;
+  letter-spacing: 1px;
+  line-height: 1.02;
+  margin-bottom: 2px;
+}
+
+.kop-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px auto 4px;
+  max-width: 340px;
+}
+
+.kop-sub-line {
+  flex: 1;
+  height: 1.5px;
+  background: #4b6584;
+}
+
+.kop-sub-label {
+  font-size: 12.5pt;
+  font-weight: 800;
+  color: #163a5f;
+  letter-spacing: 0.4px;
+}
+
+.kop-akreditasi {
+  font-size: 11pt;
+  font-weight: 800;
+  color: #000000;
+  letter-spacing: 0.5px;
+}
+
+.kop-nss-npsn {
+  font-size: 9.5pt;
+  font-weight: 800;
+  color: #000000;
+  margin-bottom: 3px;
+}
+
+.kop-meta {
+  font-size: 9pt;
+  color: #111111;
+  line-height: 1.3;
+}
+
+.kop-email {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.kop-double-rule {
+  margin: 4px 16px 0;
+  border-top: 3.2px solid #000000;
+  border-bottom: 1px solid #000000;
+  height: 6px;
+}
+
+.kop-full-banner {
+  width: 100%;
+  display: block;
+  margin-bottom: 14px;
+}
 .surat-judul-wrap { text-align: center; margin: 14px 0 16px; }
 .surat-judul { font-size: 13.5pt; font-weight: 700; text-transform: uppercase; text-decoration: underline; letter-spacing: 0.5px; }
 .surat-nomor { font-size: 11.5pt; margin-top: 2px; }

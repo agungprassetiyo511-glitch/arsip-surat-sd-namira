@@ -161,6 +161,8 @@
         settings: {
           yayasan: settings.yayasan,
           schoolName: settings.schoolName,
+          akreditasi: settings.akreditasi,
+          nss: settings.nss,
           npsn: settings.npsn,
           kodeSurat: settings.kodeSurat,
           address: settings.address,

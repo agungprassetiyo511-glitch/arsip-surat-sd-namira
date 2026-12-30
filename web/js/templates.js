@@ -28,22 +28,46 @@
   }
 
   function renderKopSurat(settings) {
+    // Jika admin mengunggah gambar banner Kop Surat penuh (PNG/JPG), langsung tampilkan gambar tersebut
+    if (settings.kopImageDataUrl) {
+      return `<img class="kop-full-banner" src="${settings.kopImageDataUrl}" alt="Kop Surat SD Namira Kraksaan" />`;
+    }
+
     const logoSrc = settings.logoDataUrl || './assets/logo-sd-namira.svg';
-    const contactBits = [];
-    if (settings.npsn) contactBits.push(`NPSN: ${esc(settings.npsn)}`);
-    if (settings.phone) contactBits.push(`Telp: ${esc(settings.phone)}`);
-    if (settings.email) contactBits.push(`Email: ${esc(settings.email)}`);
-    if (settings.website) contactBits.push(esc(settings.website));
+    const akreditasi = settings.akreditasi || 'AKREDITASI A';
+    const nssNpsn = [
+      settings.nss ? `NSS. ${esc(settings.nss)}` : '',
+      settings.npsn ? `NPSN. ${esc(settings.npsn)}` : ''
+    ]
+      .filter(Boolean)
+      .join(' / ');
+
+    const phonePart = settings.phone ? `Telp: ${esc(settings.phone)}` : '';
+    const emailPart = settings.email
+      ? `e-mail: <span class="kop-email">${esc(settings.email)}</span>`
+      : '';
+    const contactLine = [phonePart, emailPart].filter(Boolean).join(', ');
 
     return `
-      <div class="kop-surat">
-        <img class="kop-logo" src="${logoSrc}" alt="Logo Sekolah" />
-        <div class="kop-text">
-          ${settings.yayasan ? `<div class="kop-yayasan">${esc(settings.yayasan)}</div>` : ''}
-          <div class="kop-sekolah">${esc(settings.schoolName || 'SD NAMIRA KRAKSAAN')}</div>
-          <div class="kop-meta">${esc(settings.address || '')}</div>
-          <div class="kop-meta">${contactBits.join(' • ')}</div>
+      <div class="kop-namira-wrap">
+        <div class="kop-ribbon top"></div>
+        <div class="kop-surat">
+          <img class="kop-logo" src="${logoSrc}" alt="Logo Sekolah Dasar Namira" />
+          <div class="kop-text">
+            <div class="kop-wordmark">namira school</div>
+            <div class="kop-sub-row">
+              <span class="kop-sub-line"></span>
+              <span class="kop-sub-label">sekolah dasar</span>
+              <span class="kop-sub-line"></span>
+            </div>
+            ${akreditasi ? `<div class="kop-akreditasi">${esc(akreditasi)}</div>` : ''}
+            ${nssNpsn ? `<div class="kop-nss-npsn">${nssNpsn}</div>` : ''}
+            <div class="kop-meta">${esc(settings.address || 'Jl. Raya Panglima Sudirman No. 170 Kraksaan - Kab. Probolinggo 67282, Jawa Timur, Indonesia')}</div>
+            ${contactLine ? `<div class="kop-meta">${contactLine}</div>` : ''}
+          </div>
         </div>
+        <div class="kop-ribbon bottom"></div>
+        <div class="kop-double-rule"></div>
       </div>
     `;
   }

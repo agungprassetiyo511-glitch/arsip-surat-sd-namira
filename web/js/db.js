@@ -21,19 +21,22 @@
 
   const DEFAULT_SETTINGS = {
     key: 'school_profile',
-    yayasan: 'YAYASAN PENDIDIKAN ISLAM NAMIRA KRAKSAAN',
+    yayasan: '',
     schoolName: 'SD NAMIRA KRAKSAAN',
-    npsn: '20546890',
+    akreditasi: 'AKREDITASI A',
+    nss: '102052915046',
+    npsn: '69943849',
     kodeSurat: 'SD-NAMIRA',
-    address: 'Jl. Panglima Sudirman, Kec. Kraksaan, Kab. Probolinggo, Jawa Timur 67282',
+    address: 'Jl. Raya Panglima Sudirman No. 170 Kraksaan - Kab. Probolinggo 67282, Jawa Timur, Indonesia',
     city: 'Kraksaan',
-    phone: '(0335) 841234',
-    email: 'tu@sdnamirakraksaan.sch.id',
-    website: 'www.sdnamirakraksaan.sch.id',
+    phone: '(0335) 840 1731/ 0822-2881-2015',
+    email: 'sekolahdasarnamira@gmail.com',
+    website: '',
     principalName: 'Kepala Sekolah SD Namira Kraksaan, S.Pd.',
     principalNip: '-',
     logoDataUrl: '',
     ttdDataUrl: '',
+    kopImageDataUrl: '',
     apiUrl: resolveDefaultApiUrl(),
     apiToken: ''
   };
@@ -309,7 +312,18 @@
     return new Promise((resolve, reject) => {
       const req = store.get('school_profile');
       req.onsuccess = () => {
-        resolve({ ...DEFAULT_SETTINGS, ...(req.result || {}) });
+        const stored = req.result || {};
+        const merged = { ...DEFAULT_SETTINGS, ...stored };
+        // Auto-upgrade old placeholder school profile to official SD Namira Kraksaan Kop Surat
+        if (stored.npsn === '20546890' || stored.email === 'tu@sdnamirakraksaan.sch.id') {
+          merged.akreditasi = DEFAULT_SETTINGS.akreditasi;
+          merged.nss = DEFAULT_SETTINGS.nss;
+          merged.npsn = DEFAULT_SETTINGS.npsn;
+          merged.address = DEFAULT_SETTINGS.address;
+          merged.phone = DEFAULT_SETTINGS.phone;
+          merged.email = DEFAULT_SETTINGS.email;
+        }
+        resolve(merged);
       };
       req.onerror = () => reject(req.error);
     });

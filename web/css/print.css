@@ -42,8 +42,19 @@
     color: #000000 !important;
   }
 
-  #print-area .kop-surat {
-    border-bottom: 3.5px double #000000 !important;
+  #print-area .kop-namira-wrap {
+    margin: -4mm -4mm 12px -4mm !important;
+  }
+
+  #print-area .kop-ribbon,
+  #print-area .kop-sub-line {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #print-area .kop-double-rule {
+    border-top: 3.2px solid #000000 !important;
+    border-bottom: 1px solid #000000 !important;
   }
 
   #print-area .agenda-print-table th {

@@ -1,26 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 164" width="140" height="164">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f766e"/>
-      <stop offset="100%" stop-color="#064e3b"/>
-    </linearGradient>
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fcd34d"/>
-      <stop offset="100%" stop-color="#d97706"/>
-    </linearGradient>
+    <path id="topArc" d="M 22,52 A 54,48 0 0,1 118,52" fill="none"/>
   </defs>
-  <!-- Outer Shield -->
-  <path d="M64 6 L114 24 V62 C114 94 92 114 64 122 C36 114 14 94 14 62 V24 Z" fill="url(#bgGrad)" stroke="url(#goldGrad)" stroke-width="5"/>
-  <!-- Inner Shield Border -->
-  <path d="M64 14 L106 29 V61 C106 88 87 105 64 113 C41 105 22 88 22 61 V29 Z" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
-  <!-- Star / Knowledge Symbol -->
-  <polygon points="64,22 67.5,31 77,31 69.5,36.5 72.5,45.5 64,40 55.5,45.5 58.5,36.5 51,31 60.5,31" fill="url(#goldGrad)"/>
-  <!-- Open Book -->
-  <path d="M32 54 C44 50 56 52 64 59 C72 52 84 50 96 54 V84 C84 80 72 82 64 89 C56 82 44 80 32 84 Z" fill="#ffffff" opacity="0.96"/>
-  <path d="M64 59 V89" stroke="#0f766e" stroke-width="2.5"/>
-  <path d="M40 62 C47 60 54 61 59 65 M40 70 C47 68 54 69 59 73" stroke="#0f766e" stroke-width="2" stroke-linecap="round" fill="none"/>
-  <path d="M88 62 C81 60 74 61 69 65 M88 70 C81 68 74 69 69 73" stroke="#0f766e" stroke-width="2" stroke-linecap="round" fill="none"/>
-  <!-- Ribbon Banner -->
-  <rect x="27" y="92" width="74" height="15" rx="7.5" fill="url(#goldGrad)"/>
-  <text x="64" y="103" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#064e3b" letter-spacing="0.8">SD NAMIRA</text>
+  <!-- Outer Teal Shield Border -->
+  <path d="M14,16 Q42,26 70,8 Q98,26 126,16 L126,96 C126,128 102,148 70,158 C38,148 14,128 14,96 Z"
+        fill="#0d6e6e"/>
+  <!-- Inner Navy Shield -->
+  <path d="M19,22 Q44,31 70,14 Q96,31 121,22 L121,95 C121,124 99,142 70,152 C41,142 19,124 19,95 Z"
+        fill="#1e3c68"/>
+
+  <!-- Curved Text: SEKOLAH DASAR -->
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="800" fill="#ffffff" letter-spacing="0.6">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle">SEKOLAH DASAR</textPath>
+  </text>
+
+  <!-- White Outer Dome Silhouette -->
+  <path d="M31,99 C26,86 33,69 52,61 C61,57 67,51 70,44 C73,51 79,57 88,61 C107,69 114,86 109,99
+           C102,96 96,95 92,96 C95,88 94,76 85,71 C77,67 73,63 70,58 C67,63 63,67 55,71 C46,76 45,88 48,96
+           C44,95 38,96 31,99 Z" fill="#ffffff"/>
+
+  <!-- Teal Inner Dome -->
+  <path d="M44,96 C41,84 47,73 59,68 C65,65 68,61 70,56 C72,61 75,65 81,68 C93,73 99,84 96,96
+           C87,93 78,94 70,99 C62,94 53,93 44,96 Z" fill="#00a896"/>
+
+  <!-- Crescent Moon & Star inside Dome -->
+  <path d="M72.5,69 A5.5,5.5 0 1,0 72.5,79.5 A4.2,4.2 0 1,1 72.5,69 Z" fill="#ffffff"/>
+  <circle cx="72.5" cy="74.2" r="1.4" fill="#ffffff"/>
+
+  <!-- Open Book at Base of Dome -->
+  <path d="M51,92 C58,89 65,91 70,95 C75,91 82,89 89,92 L88,97 C81,95 75,96 70,100 C65,96 59,95 52,97 Z" fill="#ffffff"/>
+  <path d="M53,88 C59,86 65,87 70,91 C75,87 81,86 87,88" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+  <!-- Bold White Text: namira -->
+  <text x="70" y="126" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#ffffff" letter-spacing="0.4">namira</text>
 </svg>
