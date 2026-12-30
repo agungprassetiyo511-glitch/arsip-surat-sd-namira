@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Shield -->
+  <path d="M64 6 L114 24 V62 C114 94 92 114 64 122 C36 114 14 94 14 62 V24 Z" fill="url(#bgGrad)" stroke="url(#goldGrad)" stroke-width="5"/>
+  <!-- Inner Shield Border -->
+  <path d="M64 14 L106 29 V61 C106 88 87 105 64 113 C41 105 22 88 22 61 V29 Z" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+  <!-- Star / Knowledge Symbol -->
+  <polygon points="64,22 67.5,31 77,31 69.5,36.5 72.5,45.5 64,40 55.5,45.5 58.5,36.5 51,31 60.5,31" fill="url(#goldGrad)"/>
+  <!-- Open Book -->
+  <path d="M32 54 C44 50 56 52 64 59 C72 52 84 50 96 54 V84 C84 80 72 82 64 89 C56 82 44 80 32 84 Z" fill="#ffffff" opacity="0.96"/>
+  <path d="M64 59 V89" stroke="#0f766e" stroke-width="2.5"/>
+  <path d="M40 62 C47 60 54 61 59 65 M40 70 C47 68 54 69 59 73" stroke="#0f766e" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <path d="M88 62 C81 60 74 61 69 65 M88 70 C81 68 74 69 69 73" stroke="#0f766e" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- Ribbon Banner -->
+  <rect x="27" y="92" width="74" height="15" rx="7.5" fill="url(#goldGrad)"/>
+  <text x="64" y="103" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#064e3b" letter-spacing="0.8">SD NAMIRA</text>
+</svg>

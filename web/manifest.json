@@ -1,0 +1,19 @@
+{
+  "name": "Arsip Surat SD Namira Kraksaan",
+  "short_name": "Arsip Namira",
+  "description": "Aplikasi Arsip Surat Masuk, Surat Keluar, Penerimaan Siswa, dan Mutasi Keluar SD Namira Kraksaan",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#064e3b",
+  "theme_color": "#0f766e",
+  "orientation": "any",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./assets/logo-sd-namira.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

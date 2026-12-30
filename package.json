@@ -1,0 +1,15 @@
+{
+  "name": "arsip-surat-sd-namira",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi Website (PWA), Android, dan Cloudflare Workers + D1 Arsip Surat SD Namira Kraksaan",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply arsip-surat-sd-namira-db --remote",
+    "server:lan": "node cloud-sync/server.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

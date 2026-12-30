@@ -1,0 +1,327 @@
+/**
+ * templates.js — Generator Cetak Surat Resmi & Buku Agenda SD Namira Kraksaan
+ */
+(function (global) {
+  const MONTHS_ID = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatDateID(isoDate) {
+    if (!isoDate) return '-';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    const year = parts[0];
+    const monthIdx = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    if (isNaN(monthIdx) || isNaN(day) || !MONTHS_ID[monthIdx]) return isoDate;
+    return `${day} ${MONTHS_ID[monthIdx]} ${year}`;
+  }
+
+  function renderKopSurat(settings) {
+    const logoSrc = settings.logoDataUrl || './assets/logo-sd-namira.svg';
+    const contactBits = [];
+    if (settings.npsn) contactBits.push(`NPSN: ${esc(settings.npsn)}`);
+    if (settings.phone) contactBits.push(`Telp: ${esc(settings.phone)}`);
+    if (settings.email) contactBits.push(`Email: ${esc(settings.email)}`);
+    if (settings.website) contactBits.push(esc(settings.website));
+
+    return `
+      <div class="kop-surat">
+        <img class="kop-logo" src="${logoSrc}" alt="Logo Sekolah" />
+        <div class="kop-text">
+          ${settings.yayasan ? `<div class="kop-yayasan">${esc(settings.yayasan)}</div>` : ''}
+          <div class="kop-sekolah">${esc(settings.schoolName || 'SD NAMIRA KRAKSAAN')}</div>
+          <div class="kop-meta">${esc(settings.address || '')}</div>
+          <div class="kop-meta">${contactBits.join(' • ')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSignatureBlock(settings, dateIso) {
+    const city = settings.city || 'Kraksaan';
+    const formattedDate = formatDateID(dateIso || new Date().toISOString().slice(0, 10));
+    const ttdImg = settings.ttdDataUrl
+      ? `<img src="${settings.ttdDataUrl}" alt="Tanda Tangan Kepala Sekolah" />`
+      : '';
+    const nipLine =
+      settings.principalNip && settings.principalNip !== '-'
+        ? `<div>NIP/NIY. ${esc(settings.principalNip)}</div>`
+        : '';
+
+    return `
+      <div class="ttd-wrap">
+        <div class="ttd-box">
+          <div>${esc(city)}, ${esc(formattedDate)}</div>
+          <div>Kepala ${esc(settings.schoolName || 'SD Namira Kraksaan')},</div>
+          <div class="ttd-space">${ttdImg}</div>
+          <div class="ttd-name">${esc(settings.principalName || 'Kepala Sekolah')}</div>
+          ${nipLine}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildPenerimaanSiswaHTML(letter, settings) {
+    const s = letter.siswa || {};
+    const jenis = s.jenisPenerimaan || 'Siswa Baru (PPDB)';
+    const isMutasiMasuk = jenis.toLowerCase().includes('pindahan') || jenis.toLowerCase().includes('mutasi');
+    const judulSurat = isMutasiMasuk
+      ? 'SURAT KETERANGAN PENERIMAAN SISWA PINDAHAN'
+      : 'SURAT KETERANGAN PENERIMAAN SISWA BARU';
+
+    return `
+      <div class="official-paper">
+        ${renderKopSurat(settings)}
+        <div class="surat-judul-wrap">
+          <div class="surat-judul">${judulSurat}</div>
+          <div class="surat-nomor">Nomor: ${esc(letter.nomor)}</div>
+        </div>
+
+        <div class="surat-body">
+          <p>Yang bertanda tangan di bawah ini Kepala ${esc(settings.schoolName || 'SD Namira Kraksaan')}, menerangkan dengan sesungguhnya bahwa peserta didik di bawah ini:</p>
+
+          <table class="biodata-table">
+            <tr><td>Nama Lengkap</td><td>:</td><td><strong>${esc(s.nama || '-')}</strong></td></tr>
+            <tr><td>Jenis Kelamin</td><td>:</td><td>${esc(s.jk || '-')}</td></tr>
+            <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${esc(s.ttl || '-')}</td></tr>
+            <tr><td>NISN</td><td>:</td><td>${esc(s.nisn || '-')}</td></tr>
+            <tr><td>NIS / No. Pendaftaran</td><td>:</td><td>${esc(s.nis || '-')}</td></tr>
+            <tr><td>Asal TK / Sekolah</td><td>:</td><td>${esc(s.asalSekolah || '-')}</td></tr>
+            <tr><td>Nama Orang Tua / Wali</td><td>:</td><td>${esc(s.ortuNama || '-')}</td></tr>
+            <tr><td>Alamat</td><td>:</td><td>${esc(s.ortuAlamat || '-')}</td></tr>
+          </table>
+
+          <p>Berdasarkan hasil seleksi dan verifikasi administrasi <strong>${esc(jenis)}</strong>, nama tersebut di atas dinyatakan <strong>DITERIMA</strong> sebagai peserta didik di <strong>${esc(settings.schoolName || 'SD Namira Kraksaan')}</strong> pada:</p>
+
+          <table class="biodata-table">
+            <tr><td>Kelas</td><td>:</td><td><strong>${esc(s.kelas || 'I (Satu)')}</strong></td></tr>
+            <tr><td>Tahun Pelajaran</td><td>:</td><td><strong>${esc(s.tahunAjaran || '-')}</strong></td></tr>
+          </table>
+
+          ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
+
+          <p>Demikian surat keterangan penerimaan siswa ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+        </div>
+
+        ${renderSignatureBlock(settings, letter.tanggal)}
+      </div>
+    `;
+  }
+
+  function buildMutasiKeluarHTML(letter, settings) {
+    const s = letter.siswa || {};
+    return `
+      <div class="official-paper">
+        ${renderKopSurat(settings)}
+        <div class="surat-judul-wrap">
+          <div class="surat-judul">SURAT KETERANGAN PINDAH / MUTASI SISWA</div>
+          <div class="surat-nomor">Nomor: ${esc(letter.nomor)}</div>
+        </div>
+
+        <div class="surat-body">
+          <p>Yang bertanda tangan di bawah ini Kepala ${esc(settings.schoolName || 'SD Namira Kraksaan')}, menerangkan bahwa:</p>
+
+          <table class="biodata-table">
+            <tr><td>Nama Lengkap</td><td>:</td><td><strong>${esc(s.nama || '-')}</strong></td></tr>
+            <tr><td>Jenis Kelamin</td><td>:</td><td>${esc(s.jk || '-')}</td></tr>
+            <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${esc(s.ttl || '-')}</td></tr>
+            <tr><td>NISN</td><td>:</td><td>${esc(s.nisn || '-')}</td></tr>
+            <tr><td>Nomor Induk Siswa (NIS)</td><td>:</td><td>${esc(s.nis || '-')}</td></tr>
+            <tr><td>Kelas / Tahun Pelajaran</td><td>:</td><td>${esc(s.kelas || '-')} / ${esc(s.tahunAjaran || '-')}</td></tr>
+            <tr><td>Nama Orang Tua / Wali</td><td>:</td><td>${esc(s.ortuNama || '-')}</td></tr>
+            <tr><td>Alamat</td><td>:</td><td>${esc(s.ortuAlamat || '-')}</td></tr>
+          </table>
+
+          <p>Sesuai dengan permohonan orang tua/wali murid yang bersangkutan, siswa tersebut di atas mengajukan pindah sekolah (mutasi keluar) dari ${esc(settings.schoolName || 'SD Namira Kraksaan')} dengan rincian sebagai berikut:</p>
+
+          <table class="biodata-table">
+            <tr><td>Pindah ke Sekolah</td><td>:</td><td><strong>${esc(s.sekolahTujuan || letter.asalTujuan || '-')}</strong></td></tr>
+            <tr><td>Terhitung Mulai Tanggal</td><td>:</td><td>${esc(formatDateID(s.tanggalPindah || letter.tanggal))}</td></tr>
+            <tr><td>Alasan Pindah</td><td>:</td><td>${esc(s.alasanMutasi || 'Permohonan orang tua / pindah domisili')}</td></tr>
+          </table>
+
+          <p>Bersama surat keterangan ini telah dilampirkan buku laporan hasil belajar (Rapor) asli serta proses pengeluaran data peserta didik pada aplikasi Dapodik. ${letter.isiRingkas ? esc(letter.isiRingkas) : ''}</p>
+
+          <p>Demikian surat keterangan pindah sekolah ini dibuat agar dapat dipergunakan sebagai syarat administrasi pendaftaran pada sekolah tujuan.</p>
+        </div>
+
+        ${renderSignatureBlock(settings, letter.tanggal)}
+      </div>
+    `;
+  }
+
+  function buildSuratKeluarHTML(letter, settings) {
+    const paragraphs = String(letter.isiRingkas || 'Demikian surat ini kami sampaikan, atas perhatian dan kerja sama Bapak/Ibu kami ucapkan terima kasih.')
+      .split(/\n+/)
+      .filter((p) => p.trim())
+      .map((p) => `<p>${esc(p)}</p>`)
+      .join('');
+
+    return `
+      <div class="official-paper">
+        ${renderKopSurat(settings)}
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+          <tr>
+            <td style="width:55%;vertical-align:top;">
+              <table style="border-collapse:collapse;">
+                <tr><td style="width:80px;">Nomor</td><td style="width:12px;">:</td><td>${esc(letter.nomor)}</td></tr>
+                <tr><td>Sifat</td><td>:</td><td>${esc(letter.sifat || 'Biasa')}</td></tr>
+                <tr><td>Perihal</td><td>:</td><td><strong>${esc(letter.perihal)}</strong></td></tr>
+              </table>
+            </td>
+            <td style="width:45%;vertical-align:top;text-align:right;">
+              ${esc(settings.city || 'Kraksaan')}, ${esc(formatDateID(letter.tanggal))}
+            </td>
+          </tr>
+        </table>
+
+        <div style="margin-bottom:16px;">
+          <div>Kepada Yth.</div>
+          <div><strong>${esc(letter.asalTujuan || '-')}</strong></div>
+          <div>di Tempat</div>
+        </div>
+
+        <div class="surat-body">
+          <p><em>Assalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+          ${paragraphs}
+          <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
+        </div>
+
+        ${renderSignatureBlock(settings, letter.tanggal)}
+      </div>
+    `;
+  }
+
+  function buildDisposisiSuratMasukHTML(letter, settings) {
+    return `
+      <div class="official-paper">
+        ${renderKopSurat(settings)}
+        <div class="surat-judul-wrap">
+          <div class="surat-judul">LEMBAR DISPOSISI SURAT MASUK</div>
+        </div>
+
+        <table class="agenda-print-table" style="font-size:11pt;">
+          <tr>
+            <th style="width:30%;text-align:left;">Nomor Surat</th>
+            <td>${esc(letter.nomor)}</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;">Tanggal Surat</th>
+            <td>${esc(formatDateID(letter.tanggal))}</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;">Tanggal Diterima</th>
+            <td>${esc(formatDateID(letter.tanggalTerima || letter.tanggal))}</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;">Asal / Pengirim Surat</th>
+            <td><strong>${esc(letter.asalTujuan || '-')}</strong></td>
+          </tr>
+          <tr>
+            <th style="text-align:left;">Sifat / Status</th>
+            <td>${esc(letter.sifat || 'Biasa')} — ${esc(letter.status || 'Diproses')}</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;">Perihal</th>
+            <td>${esc(letter.perihal)}</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;">Isi Ringkas</th>
+            <td>${esc(letter.isiRingkas || '-')}</td>
+          </tr>
+          <tr>
+            <th style="text-align:left;height:110px;">Catatan Disposisi Kepala Sekolah</th>
+            <td>${esc(letter.disposisi || '')}</td>
+          </tr>
+        </table>
+
+        ${renderSignatureBlock(settings, letter.tanggalTerima || letter.tanggal)}
+      </div>
+    `;
+  }
+
+  function buildOfficialLetterHTML(letter, settings) {
+    switch (letter.kategori) {
+      case 'penerimaan_siswa':
+        return buildPenerimaanSiswaHTML(letter, settings);
+      case 'mutasi_keluar':
+        return buildMutasiKeluarHTML(letter, settings);
+      case 'surat_keluar':
+        return buildSuratKeluarHTML(letter, settings);
+      default:
+        return buildDisposisiSuratMasukHTML(letter, settings);
+    }
+  }
+
+  function buildAgendaReportHTML(letters, settings, titleLabel = 'BUKU AGENDA ARSIP SURAT') {
+    const labels = global.ArsipSync.CATEGORY_LABELS;
+    const rowsHtml = letters.length
+      ? letters
+          .map((item, idx) => {
+            const s = item.siswa || {};
+            const extra =
+              item.kategori === 'penerimaan_siswa'
+                ? `<br><small>Siswa: ${esc(s.nama || '-')} (Kelas ${esc(s.kelas || '-')})</small>`
+                : item.kategori === 'mutasi_keluar'
+                ? `<br><small>Siswa: ${esc(s.nama || '-')} &rarr; ${esc(s.sekolahTujuan || '-')}</small>`
+                : '';
+
+            return `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td>${esc(item.nomor)}<br><small>${esc(formatDateID(item.tanggal))}</small></td>
+                <td>${esc(labels[item.kategori] || item.kategori)}</td>
+                <td>${esc(item.perihal)}${extra}</td>
+                <td>${esc(item.asalTujuan || (s.sekolahTujuan || '-'))}</td>
+                <td style="text-align:center;">${esc(item.status || '-')}</td>
+              </tr>
+            `;
+          })
+          .join('')
+      : '<tr><td colspan="6" style="text-align:center;padding:18px;">Tidak ada data arsip pada filter yang dipilih.</td></tr>';
+
+    return `
+      <div class="official-paper">
+        ${renderKopSurat(settings)}
+        <div class="surat-judul-wrap">
+          <div class="surat-judul">${esc(titleLabel)}</div>
+          <div class="surat-nomor">Dicetak tanggal: ${esc(formatDateID(new Date().toISOString().slice(0, 10)))} • Total: ${letters.length} arsip</div>
+        </div>
+
+        <table class="agenda-print-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">No</th>
+              <th style="width:140px;">No. Surat &amp; Tgl</th>
+              <th style="width:105px;">Kategori</th>
+              <th>Perihal &amp; Keterangan</th>
+              <th style="width:135px;">Asal / Tujuan</th>
+              <th style="width:75px;">Status</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        ${renderSignatureBlock(settings, new Date().toISOString().slice(0, 10))}
+      </div>
+    `;
+  }
+
+  global.ArsipTemplates = {
+    formatDateID,
+    buildOfficialLetterHTML,
+    buildAgendaReportHTML
+  };
+})(window);
