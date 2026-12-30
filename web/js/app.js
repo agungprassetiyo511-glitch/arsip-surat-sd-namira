@@ -577,8 +577,7 @@
     }
 
     if (cat === 'mutasi_keluar') {
-      const tujuan = sekolahTujuan ? ` di ${sekolahTujuan}` : ' di sekolah tujuan';
-      return `Berkas rapor asli, surat keterangan berkelakuan baik, serta proses pengeluaran data peserta didik pada aplikasi Dapodik telah disiapkan untuk kelengkapan pendaftaran${tujuan}.`;
+      return `Selama menjadi siswa/siswi di ${school}, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.`;
     }
 
     // Sub-kategori Surat Keluar
@@ -589,15 +588,15 @@
       case 'Panggilan Orang Tua':
         return `Dengan hormat, mengharap kehadiran Bapak/Ibu Orang Tua/Wali Murid ke ${school} untuk melakukan koordinasi dan pembinaan terkait ${halText}, yang akan dilaksanakan pada:`;
       case 'Surat Tugas':
-        return `Harap melaksanakan tugas ${halText} dengan penuh tanggung jawab serta menyampaikan laporan hasil kegiatan kepada Kepala ${school} setelah selesai bertugas.`;
+        return `Harap membawa perlengkapan yang dibutuhkan serta menyampaikan laporan hasil pelaksanaan tugas kepada Kepala ${school} setelah kegiatan selesai.`;
       case 'Keterangan Siswa Aktif':
-        return `Surat keterangan ini diberikan kepada peserta didik ${siswaNama ? `a.n. ${siswaNama} ` : ''}(Kelas ${siswaKelas} Tahun Pelajaran ${tahunAjaran}) untuk dipergunakan sebagai syarat ${halText}.`;
+        return `Surat keterangan ini diberikan kepada peserta didik ${siswaNama ? `a.n. ${siswaNama} ` : ''}(Kelas ${siswaKelas} Tahun Pelajaran ${tahunAjaran}) untuk keperluan ${halText}.`;
       case 'Keterangan Kelakuan Baik':
-        return `Selama mengikuti pendidikan di ${school}, peserta didik ${siswaNama ? `a.n. ${siswaNama} ` : ''}senantiasa menjaga akhlak mulia, bersikap disiplin, serta menaati seluruh tata tertib sekolah.`;
+        return `Surat keterangan ini diterbitkan sebagai persyaratan ${halText} bagi peserta didik tersebut di atas.`;
       case 'Peminjaman Gedung / Fasilitas':
-        return `Untuk kelancaran kegiatan ${kegiatan || halText}, kami juga memohon izin persiapan/penataan lokasi sebelum acara dimulai dan siap mematuhi seluruh tata tertib penggunaan fasilitas.`;
+        return `Selama menggunakan gedung/fasilitas untuk kegiatan ${kegiatan || halText}, kami berkomitmen menjaga kebersihan, keamanan, ketertiban, serta merawat seluruh sarana yang dipinjam dengan penuh tanggung jawab.`;
       case 'Peminjaman Barang / Alat':
-        return `Seluruh perlengkapan yang dipinjam akan dipergunakan khusus untuk mendukung kelancaran kegiatan ${kegiatan || halText} dan akan segera kami kembalikan sesuai jadwal.`;
+        return `Kami bertanggung jawab penuh menjaga dan mengembalikan seluruh perlengkapan yang dipinjam untuk kegiatan ${kegiatan || halText} dalam keadaan baik dan lengkap sesuai jadwal pengembalian.`;
       case 'Permohonan Tambah Guru / Tendik':
         return `Pengajuan penambahan PTK baru ${ptkNama ? `a.n. ${ptkNama} ` : ''}(${ptkJenis}) ini sangat dibutuhkan untuk memenuhi rasio rombongan belajar dan kelancaran pelayanan pendidikan di ${school}.`;
       case 'Permohonan':
@@ -610,7 +609,7 @@
         return `Dengan hormat, Kepala ${school} memberikan rekomendasi terkait ${halText} karena yang bersangkutan dinilai layak, berkompeten, dan memenuhi persyaratan yang ditentukan.`;
       case 'Pemberitahuan / Edaran':
       default:
-        return `Dengan hormat, bersama surat ini kami beritahukan kepada ${asalTujuan || 'Bapak/Ibu Orang Tua/Wali Murid'} terkait ${halText}. Atas perhatian dan kerja sama Bapak/Ibu kami ucapkan terima kasih.`;
+        return `Dengan hormat, bersama surat ini kami beritahukan kepada ${asalTujuan || 'Bapak/Ibu Orang Tua/Wali Murid'} terkait ${halText}. Mohon perhatian dan dukungan Bapak/Ibu demi kelancaran kegiatan dimaksud.`;
     }
   }
 
@@ -922,6 +921,9 @@
       if (parsed.isiRingkas) {
         $('field-isi-ringkas').value = parsed.isiRingkas;
         state.redaksiEditedManually = true;
+      } else {
+        state.redaksiEditedManually = false;
+        refreshAutoRedaksi(true);
       }
       $('field-status').value = 'Selesai';
 

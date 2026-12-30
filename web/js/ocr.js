@@ -490,17 +490,47 @@
       }
     }
 
-    // 7. Ringkasan isi surat (ambil paragraf keterangan utama halaman 1)
-    const keteranganLine = lines.find((l) => /^Selama\s+menjadi\s+siswa/i.test(l));
+    // 7. Ringkasan isi surat yang BERSIH (tidak pernah memasukkan ulang kop, biodata, maupun blok TTD!)
     let isiRingkas = '';
-    if (kategori === 'mutasi_keluar' && keteranganLine) {
-      isiRingkas = keteranganLine;
+    if (kategori === 'mutasi_keluar') {
+      const mSelama = mainText.match(/(Selama\s+menjadi\s+siswa[^.]+\.)/i);
+      isiRingkas = mSelama
+        ? mSelama[1].replace(/\s+/g, ' ').trim()
+        : 'Selama menjadi siswa/siswi di SD Namira Kraksaan, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.';
+    } else if (kategori === 'penerimaan_siswa') {
+      isiRingkas =
+        'Peserta didik yang dinyatakan diterima diharapkan segera melengkapi berkas daftar ulang di bagian Tata Usaha SD Namira Kraksaan sesuai jadwal yang ditetapkan.';
+    } else if (kategori === 'surat_masuk') {
+      // Ambil kalimat inti surat masuk (buang kop, nomor, salam, demikian, dan blok TTD)
+      const cleanedBody = lines
+        .filter(
+          (l) =>
+            l.length > 25 &&
+            !/^(nomor|no\.|sifat|lampiran|perihal|hal|kepada|yth|di\s+tempat|assalamu|wassalamu|demikian|mengetahui|kepala|nip|niy|jl\.|telp|email|akreditasi|nss|npsn|\.{4,})/i.test(
+              l
+            )
+        )
+        .slice(0, 3)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      isiRingkas =
+        cleanedBody.slice(0, 320) ||
+        `Surat masuk dari ${asalTujuan || 'instansi pengirim'} perihal ${perihal}.`;
     } else {
-      const bodyStartIdx = lines.findIndex((l) =>
-        /^(Yang\s+bertanda|Dengan\s+hormat|Assalamu|Berdasarkan|Sehubungan|Mengharap|Bersama\s+ini)/i.test(l)
-      );
-      const bodyLines = bodyStartIdx >= 0 ? lines.slice(bodyStartIdx) : lines.slice(Math.min(5, lines.length));
-      isiRingkas = bodyLines.join('\n').slice(0, 900).trim();
+      // Surat keluar umum: ambil paragraf inti saja (buang kop, salam, biodata, demikian, TTD)
+      const cleanedOut = lines
+        .filter(
+          (l) =>
+            l.length > 25 &&
+            !/^(surat\s+|nomor|no\.|sifat|lampiran|perihal|hal|kepada|yth|di\s+tempat|assalamu|wassalamu|demikian|mengetahui|kepala|nip|niy|astutik|probolinggo,|kraksaan,|jl\.|telp|email|akreditasi|nss|npsn|namira\s+school|sekolah\s+dasar|\.{4,}|nama\s*:|nisn\s*:|nik\s*:|tempat\s*,|kelas\s*:|alamat\s*:)/i.test(
+              l
+            )
+        )
+        .slice(0, 3)
+        .join('\n')
+        .trim();
+      isiRingkas = cleanedOut.slice(0, 450);
     }
 
     return {

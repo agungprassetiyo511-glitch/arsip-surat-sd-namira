@@ -61,6 +61,15 @@
     `;
   }
 
+  function renderParagraphs(text) {
+    return String(text || '')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => `<p>${esc(p)}</p>`)
+      .join('');
+  }
+
   function buildPenerimaanSiswaHTML(letter, settings) {
     const s = letter.siswa || {};
     const jenis = s.jenisPenerimaan || 'Siswa Baru (PPDB)';
@@ -98,7 +107,7 @@
             <tr><td>Tahun Pelajaran</td><td>:</td><td><strong>${esc(s.tahunAjaran || '-')}</strong></td></tr>
           </table>
 
-          ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
+          ${letter.isiRingkas ? renderParagraphs(letter.isiRingkas) : ''}
 
           <p>Demikian surat keterangan penerimaan siswa ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
         </div>
@@ -110,39 +119,44 @@
 
   function buildMutasiKeluarHTML(letter, settings) {
     const s = letter.siswa || {};
+    const schoolName = settings.schoolName || 'SD Namira Kraksaan';
+    const catatanMutasi =
+      (letter.isiRingkas || '').trim() ||
+      `Selama menjadi siswa/siswi di ${schoolName}, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.`;
+
     return `
       <div class="official-paper">
         ${renderKopSurat(settings)}
         <div class="surat-judul-wrap">
-          <div class="surat-judul">SURAT KETERANGAN PINDAH / MUTASI SISWA</div>
+          <div class="surat-judul">SURAT KETERANGAN PINDAH SEKOLAH</div>
           <div class="surat-nomor">Nomor: ${esc(letter.nomor)}</div>
         </div>
 
         <div class="surat-body">
-          <p>Yang bertanda tangan di bawah ini Kepala ${esc(settings.schoolName || 'SD Namira Kraksaan')}, menerangkan bahwa:</p>
+          <p>Yang bertanda tangan di bawah ini, Kepala ${esc(schoolName)}, dengan ini menerangkan bahwa:</p>
 
           <table class="biodata-table">
-            <tr><td>Nama Lengkap</td><td>:</td><td><strong>${esc(s.nama || '-')}</strong></td></tr>
-            <tr><td>Jenis Kelamin</td><td>:</td><td>${esc(s.jk || '-')}</td></tr>
-            <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${esc(s.ttl || '-')}</td></tr>
+            <tr><td>Nama Siswa</td><td>:</td><td><strong>${esc(s.nama || '-')}</strong></td></tr>
+            ${s.jk ? `<tr><td>Jenis Kelamin</td><td>:</td><td>${esc(s.jk)}</td></tr>` : ''}
             <tr><td>NISN</td><td>:</td><td>${esc(s.nisn || '-')}</td></tr>
-            <tr><td>Nomor Induk Siswa (NIS)</td><td>:</td><td>${esc(s.nis || '-')}</td></tr>
-            <tr><td>Kelas / Tahun Pelajaran</td><td>:</td><td>${esc(s.kelas || '-')} / ${esc(s.tahunAjaran || '-')}</td></tr>
-            <tr><td>Nama Orang Tua / Wali</td><td>:</td><td>${esc(s.ortuNama || '-')}</td></tr>
-            <tr><td>Alamat</td><td>:</td><td>${esc(s.ortuAlamat || '-')}</td></tr>
+            ${s.nis ? `<tr><td>Nomor Induk Siswa (NIS)</td><td>:</td><td>${esc(s.nis)}</td></tr>` : ''}
+            <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${esc(s.ttl || '-')}</td></tr>
+            <tr><td>Nama Orang Tua / Ibu Kandung</td><td>:</td><td>${esc(s.ortuNama || '-')}</td></tr>
+            ${s.ortuAlamat ? `<tr><td>Alamat</td><td>:</td><td>${esc(s.ortuAlamat)}</td></tr>` : ''}
+            <tr><td>Kelas Terakhir</td><td>:</td><td>${esc(s.kelas || '-')}</td></tr>
+            <tr><td>Tahun Pelajaran</td><td>:</td><td>${esc(s.tahunAjaran || '-')}</td></tr>
           </table>
 
-          <p>Sesuai dengan permohonan orang tua/wali murid yang bersangkutan, siswa tersebut di atas mengajukan pindah sekolah (mutasi keluar) dari ${esc(settings.schoolName || 'SD Namira Kraksaan')} dengan rincian sebagai berikut:</p>
+          <p>Benar merupakan siswa/siswi ${esc(schoolName)} dan pada tanggal <strong>${esc(formatDateID(s.tanggalPindah || letter.tanggal))}</strong> dinyatakan pindah sekolah dengan rincian sebagai berikut:</p>
 
           <table class="biodata-table">
-            <tr><td>Pindah ke Sekolah</td><td>:</td><td><strong>${esc(s.sekolahTujuan || letter.asalTujuan || '-')}</strong></td></tr>
-            <tr><td>Terhitung Mulai Tanggal</td><td>:</td><td>${esc(formatDateID(s.tanggalPindah || letter.tanggal))}</td></tr>
-            <tr><td>Alasan Pindah</td><td>:</td><td>${esc(s.alasanMutasi || 'Permohonan orang tua / pindah domisili')}</td></tr>
+            <tr><td>Alasan Pindah</td><td>:</td><td>${esc(s.alasanMutasi || 'Mengikuti Pekerjaan Orang Tua')}</td></tr>
+            <tr><td>Sekolah Tujuan</td><td>:</td><td><strong>${esc(s.sekolahTujuan || letter.asalTujuan || '-')}</strong></td></tr>
           </table>
 
-          <p>Bersama surat keterangan ini telah dilampirkan buku laporan hasil belajar (Rapor) asli serta proses pengeluaran data peserta didik pada aplikasi Dapodik. ${letter.isiRingkas ? esc(letter.isiRingkas) : ''}</p>
+          ${renderParagraphs(catatanMutasi)}
 
-          <p>Demikian surat keterangan pindah sekolah ini dibuat agar dapat dipergunakan sebagai syarat administrasi pendaftaran pada sekolah tujuan.</p>
+          <p>Demikian surat keterangan pindah sekolah ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
         </div>
 
         ${renderSignatureBlock(settings, letter.tanggal)}
@@ -178,8 +192,8 @@
               <tr><td>Waktu</td><td>:</td><td>${esc(d.acaraWaktu || '08.00 WIB s.d. selesai')}</td></tr>
               <tr><td>Tempat</td><td>:</td><td>${esc(d.acaraTempat || '-')}</td></tr>
             </table>
-            ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
-            <p>Demikian surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya setelah selesai bertugas.</p>
+            ${letter.isiRingkas ? renderParagraphs(letter.isiRingkas) : ''}
+            <p>Demikian surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab.</p>
           </div>
           ${renderSignatureBlock(settings, letter.tanggal)}
         </div>
@@ -286,8 +300,7 @@
               <tr><td>Gedung / Fasilitas</td><td>:</td><td><strong>${esc(d.acaraTempat || '-')}</strong></td></tr>
             </table>
 
-            ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
-            <p>Selama menggunakan gedung/fasilitas tersebut, kami berkomitmen untuk menjaga kebersihan, keamanan, ketertiban, serta merawat seluruh sarana yang dipinjam dengan penuh tanggung jawab.</p>
+            ${letter.isiRingkas ? renderParagraphs(letter.isiRingkas) : '<p>Selama menggunakan gedung/fasilitas tersebut, kami berkomitmen untuk menjaga kebersihan, keamanan, ketertiban, serta merawat seluruh sarana yang dipinjam dengan penuh tanggung jawab.</p>'}
             <p>Demikian surat permohonan peminjaman gedung/fasilitas ini kami sampaikan. Atas perhatian, izin, dan kerja sama Bapak/Ibu kami ucapkan terima kasih.</p>
             <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
           </div>
@@ -370,8 +383,7 @@
               <tbody>${itemsTableRows}</tbody>
             </table>
 
-            ${letter.isiRingkas ? `<p>${esc(letter.isiRingkas)}</p>` : ''}
-            <p>Kami bertanggung jawab penuh untuk menjaga dan mengembalikan seluruh barang/alat tersebut dalam keadaan baik dan lengkap sesuai jadwal pengembalian.</p>
+            ${letter.isiRingkas ? renderParagraphs(letter.isiRingkas) : '<p>Kami bertanggung jawab penuh untuk menjaga dan mengembalikan seluruh barang/alat tersebut dalam keadaan baik dan lengkap sesuai jadwal pengembalian.</p>'}
             <p>Demikian surat permohonan peminjaman barang ini kami sampaikan. Atas bantuan dan kerja sama Bapak/Ibu kami ucapkan terima kasih.</p>
             <p><em>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</em></p>
           </div>
