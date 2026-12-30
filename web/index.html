@@ -783,11 +783,21 @@
             </div>
 
             <div class="form-group full">
-              <label>Lampiran Scan Surat (PDF / Foto dari Galeri atau Kamera)</label>
+              <label>Lampiran Scan Surat — Multi-Lampiran (Bisa Unggah Beberapa Foto / PDF Sekaligus)</label>
               <div class="upload-zone">
-                <input type="file" id="field-lampiran" accept="image/*,application/pdf,.pdf" />
-                <small style="color:var(--text-muted)">Mendukung foto kamera HP (dikompresi otomatis) atau file PDF (maks. 4 MB).</small>
-                <div id="attachment-preview-box"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input type="file" id="field-lampiran" accept="image/*,application/pdf,.pdf" multiple />
+                </div>
+                <small style="color:var(--text-muted)">Bisa pilih beberapa foto/PDF sekaligus atau tambahkan satu per satu (maks. 6 file per surat; foto otomatis dikompresi).</small>
+                <datalist id="attachment-label-presets">
+                  <option value="Surat Kesediaan Menerima (Sekolah Baru)"></option>
+                  <option value="Surat Pindah / Mutasi (Sekolah Lama)"></option>
+                  <option value="Scan Surat SD Namira (Berstempel)"></option>
+                  <option value="Surat Permohonan Orang Tua"></option>
+                  <option value="Berkas Rapor / Mutasi Dapodik"></option>
+                  <option value="Scan Surat Asli"></option>
+                </datalist>
+                <div id="attachment-preview-box" style="display:flex;flex-direction:column;gap:8px;"></div>
               </div>
             </div>
           </div>
@@ -817,16 +827,19 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: LIHAT LAMPIRAN ==================== -->
+  <!-- ==================== MODAL: LIHAT MULTI-LAMPIRAN ==================== -->
   <div class="modal-backdrop" id="modal-attachment">
     <div class="modal-dialog modal-lg">
       <div class="modal-header">
         <h3 id="modal-attachment-title">Pratinjau Lampiran</h3>
         <button class="btn btn-ghost btn-icon" data-close-modal="modal-attachment" aria-label="Tutup">&times;</button>
       </div>
-      <div class="modal-body" id="attachment-viewer-body" style="text-align:center;"></div>
+      <div class="modal-body">
+        <div id="attachment-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+        <div id="attachment-viewer-body" style="text-align:center;"></div>
+      </div>
       <div class="modal-footer">
-        <a class="btn btn-outline" id="btn-download-attachment" download>Unduh Lampiran</a>
+        <a class="btn btn-outline" id="btn-download-attachment" download>Unduh File Ini</a>
         <button type="button" class="btn btn-primary" data-close-modal="modal-attachment">Tutup</button>
       </div>
     </div>

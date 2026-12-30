@@ -40,9 +40,20 @@
     currentNav: 'dashboard',
     letters: [],
     settings: null,
-    pendingAttachment: null, // { name, type, size, dataUrl }
+    pendingAttachments: [], // [{ id, label, name, type, size, dataUrl }]
     currentPrintHtml: ''
   };
+
+  function getLetterAttachments(letter) {
+    if (!letter) return [];
+    if (Array.isArray(letter.attachments) && letter.attachments.length > 0) {
+      return letter.attachments;
+    }
+    if (letter.attachment && letter.attachment.dataUrl) {
+      return [{ id: 'legacy-1', label: 'Scan Surat', ...letter.attachment }];
+    }
+    return [];
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -428,8 +439,9 @@
           detailExtra = `<div class="doc-meta">📝 Disposisi: ${esc(item.disposisi)}</div>`;
         }
 
-        const attachBtn = item.attachment
-          ? `<button class="btn btn-outline btn-sm" data-action="attachment" data-id="${item.id}" title="Lihat Lampiran Scan">📎</button>`
+        const atts = getLetterAttachments(item);
+        const attachBtn = atts.length > 0
+          ? `<button class="btn btn-outline btn-sm" data-action="attachment" data-id="${item.id}" title="Lihat ${atts.length} Lampiran Scan">📎 ${atts.length}</button>`
           : '';
 
         const subCatLabel =
@@ -476,8 +488,9 @@
         const studentLine = s.nama
           ? `<div class="doc-meta" style="margin-top:4px;"><strong>Siswa:</strong> ${esc(s.nama)} (${esc(s.kelas || '-')})${s.sekolahTujuan ? ` &rarr; ${esc(s.sekolahTujuan)}` : ''}</div>`
           : '';
-        const attachBtn = item.attachment
-          ? `<button class="btn btn-outline btn-sm" data-action="attachment" data-id="${item.id}">📎 Scan</button>`
+        const atts = getLetterAttachments(item);
+        const attachBtn = atts.length > 0
+          ? `<button class="btn btn-outline btn-sm" data-action="attachment" data-id="${item.id}">📎 ${atts.length} Scan</button>`
           : '';
 
         const mobileSub =
@@ -580,33 +593,59 @@
 
   function renderAttachmentPreview() {
     const box = $('attachment-preview-box');
-    const att = state.pendingAttachment;
-    if (!att) {
+    const list = state.pendingAttachments || [];
+    if (list.length === 0) {
       box.innerHTML = '';
       return;
     }
-    const thumb = att.type.startsWith('image/')
-      ? `<img class="upload-thumb" src="${att.dataUrl}" alt="Lampiran" />`
-      : `<div class="upload-thumb" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:#fee2e2;color:#991b1b;">PDF</div>`;
 
-    const kb = Math.max(1, Math.round((att.size || att.dataUrl.length * 0.75) / 1024));
-    box.innerHTML = `
-      <div class="upload-preview-item">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          ${thumb}
-          <div style="min-width:0;">
-            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;">${esc(att.name)}</div>
-            <small style="color:var(--text-muted);">${kb} KB</small>
+    box.innerHTML = list
+      .map((att, idx) => {
+        const thumb = att.type.startsWith('image/')
+          ? `<img class="upload-thumb" src="${att.dataUrl}" alt="Lampiran" />`
+          : `<div class="upload-thumb" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:#fee2e2;color:#991b1b;">PDF</div>`;
+        const kb = Math.max(1, Math.round((att.size || att.dataUrl.length * 0.75) / 1024));
+        return `
+          <div class="upload-preview-item" style="align-items:flex-start;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              ${thumb}
+              <div style="min-width:0;flex:1;">
+                <input
+                  type="text"
+                  class="form-control att-label-input"
+                  data-att-idx="${idx}"
+                  list="attachment-label-presets"
+                  value="${esc(att.label || '')}"
+                  placeholder="Label berkas (mis. Surat Sekolah Baru / Permohonan Ortu)"
+                  style="padding:5px 9px;font-size:12px;margin-bottom:4px;"
+                />
+                <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  ${esc(att.name)} • ${kb} KB
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm btn-remove-att" data-att-idx="${idx}" style="color:var(--danger);flex-shrink:0;">Hapus</button>
           </div>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-remove-attachment" style="color:var(--danger);">Hapus</button>
-      </div>
-    `;
-    $('btn-remove-attachment').onclick = () => {
-      state.pendingAttachment = null;
-      $('field-lampiran').value = '';
-      renderAttachmentPreview();
-    };
+        `;
+      })
+      .join('');
+
+    box.querySelectorAll('.att-label-input').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const i = Number(e.target.dataset.attIdx);
+        if (state.pendingAttachments[i]) {
+          state.pendingAttachments[i].label = e.target.value;
+        }
+      });
+    });
+
+    box.querySelectorAll('.btn-remove-att').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const i = Number(e.currentTarget.dataset.attIdx);
+        state.pendingAttachments.splice(i, 1);
+        renderAttachmentPreview();
+      });
+    });
   }
 
   function openLetterModal(existingLetter = null, defaultCategory = 'surat_masuk') {
@@ -656,7 +695,7 @@
       $('field-tanggal-pindah').value = s.tanggalPindah || today;
       $('field-alasan-mutasi').value = s.alasanMutasi || '';
 
-      state.pendingAttachment = existingLetter.attachment || null;
+      state.pendingAttachments = getLetterAttachments(existingLetter).map((a) => ({ ...a }));
     } else {
       $('modal-form-title').textContent = 'Catat Arsip Surat Baru';
       $('field-id').value = '';
@@ -669,49 +708,92 @@
       $('field-tahun-ajaran').value = `${year}/${year + 1}`;
       $('field-nomor').value = generateAutoLetterNumber(defaultCategory, today, $('field-jenis-keluar').value);
       $('field-status').value = defaultCategory === 'surat_masuk' ? 'Diproses' : 'Selesai';
-      state.pendingAttachment = null;
+      state.pendingAttachments = [];
     }
 
     renderAttachmentPreview();
     openModal('modal-form');
   }
 
-  async function handleFileSelect(file) {
-    if (!file) return;
-    const maxBytes = 4.5 * 1024 * 1024;
-    if (file.size > maxBytes && !file.type.startsWith('image/')) {
-      showToast('Ukuran PDF maksimal 4.5 MB agar penyimpanan tetap cepat.', 'error');
-      $('field-lampiran').value = '';
-      return;
+  function defaultAttachmentLabel(cat, count) {
+    if (cat === 'mutasi_keluar') {
+      const presets = [
+        'Surat Kesediaan Menerima (Sekolah Baru)',
+        'Surat Permohonan Orang Tua',
+        'Scan Surat Mutasi SD Namira (Berstempel)'
+      ];
+      return presets[count] || `Lampiran Mutasi #${count + 1}`;
+    }
+    if (cat === 'penerimaan_siswa') {
+      const presets = [
+        'Surat Pindah / Mutasi (Sekolah Lama)',
+        'Scan Surat Penerimaan SD Namira (Berstempel)',
+        'Berkas Pendukung PPDB'
+      ];
+      return presets[count] || `Lampiran Penerimaan #${count + 1}`;
+    }
+    return `Scan Lampiran #${count + 1}`;
+  }
+
+  async function handleFilesSelect(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    const maxFiles = 6;
+    const maxPdfBytes = 4.5 * 1024 * 1024;
+    const cat = $('field-kategori').value;
+    let addedCount = 0;
+
+    for (const file of files) {
+      if (state.pendingAttachments.length >= maxFiles) {
+        showToast(`Maksimal ${maxFiles} lampiran per surat.`, 'error');
+        break;
+      }
+
+      if (file.size > maxPdfBytes && !file.type.startsWith('image/')) {
+        showToast(`"${file.name}" dilewati (ukuran PDF maks. 4.5 MB).`, 'error');
+        continue;
+      }
+
+      const suggestedLabel = defaultAttachmentLabel(cat, state.pendingAttachments.length);
+
+      if (file.type.startsWith('image/')) {
+        try {
+          const compressedDataUrl = await compressImage(file, 1280, 0.74);
+          state.pendingAttachments.push({
+            id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            label: suggestedLabel,
+            name: file.name,
+            type: 'image/jpeg',
+            size: Math.round(compressedDataUrl.length * 0.75),
+            dataUrl: compressedDataUrl
+          });
+          addedCount++;
+        } catch (err) {
+          showToast(`Gagal memproses "${file.name}": ${err.message}`, 'error');
+        }
+      } else {
+        try {
+          const dataUrl = await readAsDataURL(file);
+          state.pendingAttachments.push({
+            id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            label: suggestedLabel,
+            name: file.name,
+            type: file.type || 'application/pdf',
+            size: file.size,
+            dataUrl
+          });
+          addedCount++;
+        } catch (err) {
+          showToast(`Gagal membaca "${file.name}".`, 'error');
+        }
+      }
     }
 
-    if (file.type.startsWith('image/')) {
-      try {
-        const compressedDataUrl = await compressImage(file, 1400, 0.78);
-        state.pendingAttachment = {
-          name: file.name,
-          type: 'image/jpeg',
-          size: Math.round(compressedDataUrl.length * 0.75),
-          dataUrl: compressedDataUrl
-        };
-        renderAttachmentPreview();
-        showToast('Foto lampiran berhasil dikompresi & dilampirkan.', 'info');
-      } catch (err) {
-        showToast('Gagal memproses gambar: ' + err.message, 'error');
-      }
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.pendingAttachment = {
-          name: file.name,
-          type: file.type || 'application/pdf',
-          size: file.size,
-          dataUrl: reader.result
-        };
-        renderAttachmentPreview();
-        showToast('File PDF berhasil dilampirkan.', 'info');
-      };
-      reader.readAsDataURL(file);
+    $('field-lampiran').value = '';
+    renderAttachmentPreview();
+    if (addedCount > 0) {
+      showToast(`${addedCount} file lampiran ditambahkan (total ${state.pendingAttachments.length} berkas).`, 'info');
     }
   }
 
@@ -827,7 +909,11 @@
       disposisi: $('field-disposisi').value.trim(),
       isiRingkas: $('field-isi-ringkas').value.trim(),
       siswa,
-      attachment: state.pendingAttachment
+      attachment: null,
+      attachments: state.pendingAttachments.map((a) => ({
+        ...a,
+        label: (a.label || '').trim() || a.name
+      }))
     };
 
     const saved = await ArsipDB.saveLetter(payload);
@@ -874,28 +960,59 @@
   }
 
   function openAttachmentViewer(letter) {
-    if (!letter || !letter.attachment) return;
-    const att = letter.attachment;
-    $('modal-attachment-title').textContent = `Lampiran — ${att.name}`;
+    const atts = getLetterAttachments(letter);
+    if (atts.length === 0) return;
+
+    const tabsEl = $('attachment-tabs');
     const body = $('attachment-viewer-body');
     const dl = $('btn-download-attachment');
-    dl.href = att.dataUrl;
-    dl.download = att.name || 'lampiran';
-    dl.onclick = (e) => {
-      if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
-        e.preventDefault();
-        window.AndroidBridge.saveBase64File(att.name || 'lampiran', att.dataUrl);
-      }
-    };
 
-    if (att.type.startsWith('image/')) {
-      body.innerHTML = `<img src="${att.dataUrl}" alt="${esc(att.name)}" style="max-width:100%;max-height:68vh;border-radius:10px;border:1px solid var(--border);" />`;
-    } else {
-      body.innerHTML = `
-        <iframe src="${att.dataUrl}" style="width:100%;height:68vh;border:1px solid var(--border);border-radius:10px;" title="Pratinjau PDF"></iframe>
-        <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Jika PDF tidak tampil langsung di layar HP, klik tombol <strong>Unduh Lampiran</strong> di bawah.</p>
-      `;
+    function showAttachmentAt(index) {
+      const att = atts[index];
+      if (!att) return;
+      const labelTitle = att.label || att.name || `Lampiran ${index + 1}`;
+      $('modal-attachment-title').textContent = `Lampiran (${index + 1}/${atts.length}) — ${labelTitle}`;
+
+      dl.href = att.dataUrl;
+      dl.download = att.name || `lampiran-${index + 1}`;
+      dl.onclick = (e) => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+          e.preventDefault();
+          window.AndroidBridge.saveBase64File(att.name || `lampiran-${index + 1}`, att.dataUrl);
+        }
+      };
+
+      if (att.type.startsWith('image/')) {
+        body.innerHTML = `<img src="${att.dataUrl}" alt="${esc(labelTitle)}" style="max-width:100%;max-height:64vh;border-radius:12px;border:1px solid var(--border);" />`;
+      } else {
+        body.innerHTML = `
+          <iframe src="${att.dataUrl}" style="width:100%;height:64vh;border:1px solid var(--border);border-radius:12px;" title="Pratinjau PDF"></iframe>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Jika PDF tidak tampil langsung di layar HP, klik tombol <strong>Unduh File Ini</strong> di bawah.</p>
+        `;
+      }
+
+      tabsEl.querySelectorAll('button').forEach((btn, i) => {
+        btn.className = i === index ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      });
     }
+
+    if (atts.length > 1) {
+      tabsEl.style.display = 'flex';
+      tabsEl.innerHTML = atts
+        .map(
+          (att, i) =>
+            `<button type="button" class="${i === 0 ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}" data-tab-idx="${i}">${i + 1}. ${esc(att.label || att.name)}</button>`
+        )
+        .join('');
+      tabsEl.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => showAttachmentAt(Number(btn.dataset.tabIdx)));
+      });
+    } else {
+      tabsEl.style.display = 'none';
+      tabsEl.innerHTML = '';
+    }
+
+    showAttachmentAt(0);
     openModal('modal-attachment');
   }
 
@@ -1089,7 +1206,7 @@
       }
     });
 
-    $('field-lampiran').addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
+    $('field-lampiran').addEventListener('change', (e) => handleFilesSelect(e.target.files));
     $('letter-form').addEventListener('submit', handleSaveLetter);
 
     // Filters

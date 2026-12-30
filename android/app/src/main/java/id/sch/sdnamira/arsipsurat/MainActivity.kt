@@ -150,6 +150,7 @@ class MainActivity : AppCompatActivity() {
 
         val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             type = "*/*"
             if (acceptTypes.isNotEmpty()) {
                 val mimeList = mutableListOf<String>()
