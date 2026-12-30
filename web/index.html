@@ -878,8 +878,11 @@
             </div>
 
             <div class="form-group full" id="wrap-isi-ringkas">
-              <label>Isi Ringkas / Redaksi Surat (Tampil saat Cetak Surat Keluar)</label>
-              <textarea class="form-control" id="field-isi-ringkas" placeholder="Tuliskan isi ringkas atau paragraf utama surat..."></textarea>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <label style="margin:0;">Isi Ringkas / Redaksi Surat (Otomatis Terisi &amp; Bisa Diedit)</label>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-gen-redaksi" style="padding:3px 9px;font-size:11.5px;">✨ Buat Ulang Redaksi</button>
+              </div>
+              <textarea class="form-control" id="field-isi-ringkas" placeholder="Otomatis terisi sesuai jenis surat, silakan edit jika diperlukan..."></textarea>
             </div>
 
             <div class="form-group full">

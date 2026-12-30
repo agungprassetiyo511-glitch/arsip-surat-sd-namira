@@ -42,7 +42,8 @@
     settings: null,
     pendingAttachments: [], // [{ id, label, name, type, size, dataUrl }]
     currentPrintHtml: '',
-    paperSize: localStorage.getItem('sd_namira_paper_size') === 'F4' ? 'F4' : 'A4'
+    paperSize: localStorage.getItem('sd_namira_paper_size') === 'F4' ? 'F4' : 'A4',
+    redaksiEditedManually: false
   };
 
   function getLetterAttachments(letter) {
@@ -550,6 +551,77 @@
   }
 
   /* ======================== FORM MODAL LOGIC ======================== */
+  function generateDraftRedaksi() {
+    const school = state.settings?.schoolName || 'SD Namira Kraksaan';
+    const cat = $('field-kategori').value;
+    const jenis = $('field-jenis-keluar').value || 'Pemberitahuan / Edaran';
+    const perihal = $('field-perihal').value.trim();
+    const asalTujuan = $('field-asal-tujuan').value.trim();
+    const siswaNama = $('field-siswa-nama').value.trim();
+    const siswaKelas = $('field-siswa-kelas').value || 'I (Satu)';
+    const tahunAjaran = $('field-tahun-ajaran').value.trim() || `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`;
+    const sekolahTujuan = $('field-sekolah-tujuan').value.trim();
+    const kegiatan = $('field-pinjam-kegiatan') ? $('field-pinjam-kegiatan').value.trim() : '';
+    const ptkNama = $('field-ptk-nama') ? $('field-ptk-nama').value.trim() : '';
+    const ptkJenis = $('field-ptk-jenis') ? $('field-ptk-jenis').value : 'Guru / Tendik';
+
+    if (cat === 'surat_masuk') {
+      const pengirim = asalTujuan || 'instansi pengirim';
+      const hal = perihal ? ` mengenai "${perihal}"` : '';
+      return `Surat masuk dari ${pengirim}${hal} telah diterima oleh Tata Usaha ${school} untuk dicatat dan ditindaklanjuti sesuai disposisi Kepala Sekolah.`;
+    }
+
+    if (cat === 'penerimaan_siswa') {
+      const nama = siswaNama ? `a.n. ${siswaNama} ` : '';
+      return `Peserta didik ${nama}yang dinyatakan diterima di Kelas ${siswaKelas} Tahun Pelajaran ${tahunAjaran} diharapkan segera melengkapi berkas daftar ulang di bagian Tata Usaha ${school} sesuai jadwal yang ditetapkan.`;
+    }
+
+    if (cat === 'mutasi_keluar') {
+      const tujuan = sekolahTujuan ? ` di ${sekolahTujuan}` : ' di sekolah tujuan';
+      return `Berkas rapor asli, surat keterangan berkelakuan baik, serta proses pengeluaran data peserta didik pada aplikasi Dapodik telah disiapkan untuk kelengkapan pendaftaran${tujuan}.`;
+    }
+
+    // Sub-kategori Surat Keluar
+    const halText = perihal || 'kegiatan sekolah';
+    switch (jenis) {
+      case 'Undangan':
+        return `Dengan hormat, mengharap kehadiran Bapak/Ibu pada kegiatan ${halText} yang diselenggarakan oleh ${school}, yang insyaAllah akan dilaksanakan pada:`;
+      case 'Panggilan Orang Tua':
+        return `Dengan hormat, mengharap kehadiran Bapak/Ibu Orang Tua/Wali Murid ke ${school} untuk melakukan koordinasi dan pembinaan terkait ${halText}, yang akan dilaksanakan pada:`;
+      case 'Surat Tugas':
+        return `Harap melaksanakan tugas ${halText} dengan penuh tanggung jawab serta menyampaikan laporan hasil kegiatan kepada Kepala ${school} setelah selesai bertugas.`;
+      case 'Keterangan Siswa Aktif':
+        return `Surat keterangan ini diberikan kepada peserta didik ${siswaNama ? `a.n. ${siswaNama} ` : ''}(Kelas ${siswaKelas} Tahun Pelajaran ${tahunAjaran}) untuk dipergunakan sebagai syarat ${halText}.`;
+      case 'Keterangan Kelakuan Baik':
+        return `Selama mengikuti pendidikan di ${school}, peserta didik ${siswaNama ? `a.n. ${siswaNama} ` : ''}senantiasa menjaga akhlak mulia, bersikap disiplin, serta menaati seluruh tata tertib sekolah.`;
+      case 'Peminjaman Gedung / Fasilitas':
+        return `Untuk kelancaran kegiatan ${kegiatan || halText}, kami juga memohon izin persiapan/penataan lokasi sebelum acara dimulai dan siap mematuhi seluruh tata tertib penggunaan fasilitas.`;
+      case 'Peminjaman Barang / Alat':
+        return `Seluruh perlengkapan yang dipinjam akan dipergunakan khusus untuk mendukung kelancaran kegiatan ${kegiatan || halText} dan akan segera kami kembalikan sesuai jadwal.`;
+      case 'Permohonan Tambah Guru / Tendik':
+        return `Pengajuan penambahan PTK baru ${ptkNama ? `a.n. ${ptkNama} ` : ''}(${ptkJenis}) ini sangat dibutuhkan untuk memenuhi rasio rombongan belajar dan kelancaran pelayanan pendidikan di ${school}.`;
+      case 'Permohonan':
+        return `Dengan hormat, melalui surat ini kami mengajukan ${halText} guna mendukung kelancaran program kegiatan di ${school}. Besar harapan kami Bapak/Ibu berkenan mengabulkan permohonan ini.`;
+      case 'Surat Pengantar':
+        return `Dengan hormat, bersama surat ini kami sampaikan dokumen/berkas terkait ${halText} dari ${school} agar dapat diterima dan diproses sebagaimana mestinya.`;
+      case 'Surat Keputusan (SK)':
+        return `Kesatu: Menetapkan ${halText} di lingkungan ${school}.\nKedua: Segala biaya yang timbul akibat pelaksanaan keputusan ini dibebankan pada anggaran sekolah yang relevan.\nKetiga: Keputusan ini berlaku sejak tanggal ditetapkan.`;
+      case 'Surat Rekomendasi':
+        return `Dengan hormat, Kepala ${school} memberikan rekomendasi terkait ${halText} karena yang bersangkutan dinilai layak, berkompeten, dan memenuhi persyaratan yang ditentukan.`;
+      case 'Pemberitahuan / Edaran':
+      default:
+        return `Dengan hormat, bersama surat ini kami beritahukan kepada ${asalTujuan || 'Bapak/Ibu Orang Tua/Wali Murid'} terkait ${halText}. Atas perhatian dan kerja sama Bapak/Ibu kami ucapkan terima kasih.`;
+    }
+  }
+
+  function refreshAutoRedaksi(force = false) {
+    if (!force && state.redaksiEditedManually) return;
+    const field = $('field-isi-ringkas');
+    if (field) {
+      field.value = generateDraftRedaksi();
+    }
+  }
+
   function isStudentRequiredForForm(cat, jenisKeluar) {
     if (cat === 'penerimaan_siswa' || cat === 'mutasi_keluar') return true;
     return cat === 'surat_keluar' && (jenisKeluar === 'Keterangan Siswa Aktif' || jenisKeluar === 'Keterangan Kelakuan Baik');
@@ -781,6 +853,7 @@
       $('field-alasan-mutasi').value = s.alasanMutasi || '';
 
       state.pendingAttachments = getLetterAttachments(existingLetter).map((a) => ({ ...a }));
+      state.redaksiEditedManually = Boolean(existingLetter.isiRingkas && existingLetter.isiRingkas.trim());
     } else {
       $('modal-form-title').textContent = 'Catat Arsip Surat Baru';
       $('field-id').value = '';
@@ -794,6 +867,8 @@
       $('field-nomor').value = generateAutoLetterNumber(defaultCategory, today, $('field-jenis-keluar').value);
       $('field-status').value = defaultCategory === 'surat_masuk' ? 'Diproses' : 'Selesai';
       state.pendingAttachments = [];
+      state.redaksiEditedManually = false;
+      refreshAutoRedaksi(true);
     }
 
     renderAttachmentPreview();
@@ -844,7 +919,10 @@
       if (parsed.sifat) $('field-sifat').value = parsed.sifat;
       if (parsed.asalTujuan) $('field-asal-tujuan').value = parsed.asalTujuan;
       if (parsed.perihal) $('field-perihal').value = parsed.perihal;
-      if (parsed.isiRingkas) $('field-isi-ringkas').value = parsed.isiRingkas;
+      if (parsed.isiRingkas) {
+        $('field-isi-ringkas').value = parsed.isiRingkas;
+        state.redaksiEditedManually = true;
+      }
       $('field-status').value = 'Selesai';
 
       // Isi data siswa / PTK / acara jika terdeteksi di hasil scan
@@ -1437,6 +1515,7 @@
         if (!$('field-id').value) {
           $('field-nomor').value = generateAutoLetterNumber(cat, $('field-tanggal').value, $('field-jenis-keluar').value);
           $('field-status').value = cat === 'surat_masuk' ? 'Diproses' : 'Selesai';
+          refreshAutoRedaksi(false);
         }
       });
     });
@@ -1446,7 +1525,43 @@
       setFormCategoryUI(cat);
       if (!$('field-id').value && cat === 'surat_keluar') {
         $('field-nomor').value = generateAutoLetterNumber(cat, $('field-tanggal').value, $('field-jenis-keluar').value);
+        refreshAutoRedaksi(false);
       }
+    });
+
+    // Tandai jika pengguna mengedit redaksi secara manual agar tidak tertimpa otomatis
+    $('field-isi-ringkas').addEventListener('input', () => {
+      state.redaksiEditedManually = true;
+    });
+
+    if ($('btn-gen-redaksi')) {
+      $('btn-gen-redaksi').addEventListener('click', () => {
+        state.redaksiEditedManually = false;
+        refreshAutoRedaksi(true);
+        showToast('Redaksi surat dibuat ulang sesuai jenis & data surat.', 'info');
+      });
+    }
+
+    // Perbarui redaksi otomatis saat kolom kunci berubah (selama belum diedit manual)
+    [
+      'field-perihal',
+      'field-asal-tujuan',
+      'field-siswa-nama',
+      'field-siswa-kelas',
+      'field-tahun-ajaran',
+      'field-sekolah-tujuan',
+      'field-pinjam-kegiatan',
+      'field-ptk-nama',
+      'field-ptk-jenis'
+    ].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        if (!$('field-id').value) refreshAutoRedaksi(false);
+      });
+      el.addEventListener('change', () => {
+        if (!$('field-id').value) refreshAutoRedaksi(false);
+      });
     });
 
     $('field-tanggal').addEventListener('change', () => {
