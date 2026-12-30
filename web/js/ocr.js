@@ -493,10 +493,8 @@
     // 7. Ringkasan isi surat yang BERSIH (tidak pernah memasukkan ulang kop, biodata, maupun blok TTD!)
     let isiRingkas = '';
     if (kategori === 'mutasi_keluar') {
-      const mSelama = mainText.match(/(Selama\s+menjadi\s+siswa[^.]+\.)/i);
-      isiRingkas = mSelama
-        ? mSelama[1].replace(/\s+/g, ' ').trim()
-        : 'Selama menjadi siswa/siswi di SD Namira Kraksaan, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.';
+      isiRingkas =
+        'Selama menjadi siswa/siswi di SD Namira, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.';
     } else if (kategori === 'penerimaan_siswa') {
       isiRingkas =
         'Peserta didik yang dinyatakan diterima diharapkan segera melengkapi berkas daftar ulang di bagian Tata Usaha SD Namira Kraksaan sesuai jadwal yang ditetapkan.';

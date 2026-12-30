@@ -577,7 +577,7 @@
     }
 
     if (cat === 'mutasi_keluar') {
-      return `Selama menjadi siswa/siswi di ${school}, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.`;
+      return 'Selama menjadi siswa/siswi di SD Namira, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.';
     }
 
     // Sub-kategori Surat Keluar

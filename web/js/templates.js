@@ -122,7 +122,7 @@
     const schoolName = settings.schoolName || 'SD Namira Kraksaan';
     const catatanMutasi =
       (letter.isiRingkas || '').trim() ||
-      `Selama menjadi siswa/siswi di ${schoolName}, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.`;
+      'Selama menjadi siswa/siswi di SD Namira, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.';
 
     return `
       <div class="official-paper">

@@ -182,7 +182,7 @@
         perihal: 'Surat Keterangan Pindah / Mutasi Keluar a.n. Aisyah Putri Ramadhani',
         status: 'Selesai',
         disposisi: '',
-        isiRingkas: 'Berkas rapor asli, surat kelakuan baik, dan pengajuan keluar Dapodik telah diserahkan kepada orang tua/wali.',
+        isiRingkas: 'Selama menjadi siswa/siswi di SD Namira, yang bersangkutan menunjukkan perilaku baik dan tidak memiliki tunggakan administrasi maupun akademik apapun.',
         siswa: {
           jenisPenerimaan: '',
           tahunAjaran: `${year}/${year + 1}`,
